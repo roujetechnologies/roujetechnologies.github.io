@@ -163,6 +163,31 @@ function rangoMes(hoy = isoHoy()) {
   return { inicio: `${y}-${z(m)}-01`, fin: `${y}-${z(m)}-${z(ultimo)}` };
 }
 const avisoTimers = new WeakMap();
+
+
+function abrirModalAlta(dlg) {
+  document.body.style.overflow = 'hidden';
+  const unlock = () => { document.body.style.overflow = ''; dlg.removeEventListener('close', unlock); };
+  dlg.addEventListener('close', unlock);
+  dlg.showModal();
+}
+
+function envolverCuerpoModal(form) {
+  if (!form || form.querySelector('.modal-alta-cuerpo')) return;
+  const cuerpo = document.createElement('div');
+  cuerpo.className = 'modal-alta-cuerpo';
+  const keep = new Set(['modal-head', 'fila-botones']);
+  const moving = [...form.children].filter((el) => {
+    if (el.classList.contains('modal-head') || el.classList.contains('fila-botones')) return false;
+    if (el.tagName === 'H2') return false;
+    return true;
+  });
+  moving.forEach((el) => cuerpo.appendChild(el));
+  const botones = form.querySelector('.fila-botones');
+  if (botones) form.insertBefore(cuerpo, botones);
+  else form.appendChild(cuerpo);
+}
+
 function mostrarAviso(el, texto, tipo) {
   const prev = avisoTimers.get(el);
   if (prev) { clearTimeout(prev); avisoTimers.delete(el); }
@@ -513,12 +538,13 @@ function renderApps() {
       <thead><tr><th>Nombre</th><th>Tipo</th><th>Descripción</th><th></th></tr></thead>
       <tbody>${filas}</tbody>
     </table></div>` : '<p class="vacio">No hay apps.</p>'}`;
+  envolverCuerpoModal($('#form-app'));
   $('#form-app').addEventListener('submit', guardarApp);
   const cerrarApp = () => { state.editApp = null; renderApps(); };
   enlazarModal($('#modal-app'), cerrarApp);
   $('#abrir-app').addEventListener('click', () => {
     if (state.editApp) { state.editApp = null; renderApps(); }
-    $('#modal-app').showModal();
+    abrirModalAlta($('#modal-app'));
   });
   $('#app-cancelar')?.addEventListener('click', cerrarApp);
   $('#vista-apps').querySelectorAll('[data-editar]').forEach((btn) => {
@@ -527,7 +553,7 @@ function renderApps() {
       renderApps();
     });
   });
-  if (edit) $('#modal-app').showModal();
+  if (edit) abrirModalAlta($('#modal-app'));
   $('#vista-apps').querySelectorAll('[data-borrar]').forEach((btn) => {
     btn.addEventListener('click', () => borrarApp(btn.getAttribute('data-borrar')));
   });
@@ -617,12 +643,13 @@ function renderClientes() {
       <thead><tr><th>Nombre</th><th>Apps</th><th>Documento</th><th>Teléfono</th><th>Correo</th><th></th></tr></thead>
       <tbody>${filas}</tbody>
     </table></div>` : vacio}`;
+  envolverCuerpoModal($('#form-cliente'));
   $('#form-cliente').addEventListener('submit', guardarCliente);
   const cerrarCliente = () => { state.editCliente = null; renderClientes(); };
   enlazarModal($('#modal-cliente'), cerrarCliente);
   $('#abrir-cliente').addEventListener('click', () => {
     if (state.editCliente) { state.editCliente = null; renderClientes(); }
-    $('#modal-cliente').showModal();
+    abrirModalAlta($('#modal-cliente'));
   });
   $('#cliente-cancelar')?.addEventListener('click', cerrarCliente);
   $('#vista-clientes').querySelectorAll('[data-editar]').forEach((btn) => {
@@ -631,7 +658,7 @@ function renderClientes() {
       renderClientes();
     });
   });
-  if (edit) $('#modal-cliente').showModal();
+  if (edit) abrirModalAlta($('#modal-cliente'));
   $('#vista-clientes').querySelectorAll('[data-borrar]').forEach((btn) => {
     btn.addEventListener('click', () => borrarCliente(btn.getAttribute('data-borrar')));
   });
@@ -1465,6 +1492,9 @@ function abrirDialogo({ titulo, cuerpo, ok, cancelar, ocultarOk, onOk, onCerrar,
   };
   btnCancel.onclick = () => dlg.close();
   if (dlg.open) return;
+  document.body.style.overflow = 'hidden';
+  const unlock = () => { document.body.style.overflow = ''; dlg.removeEventListener('close', unlock); };
+  dlg.addEventListener('close', unlock);
   dlg.showModal();
 }
 

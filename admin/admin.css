@@ -612,6 +612,7 @@ dialog {
   padding: 0;
   width: min(480px, calc(100vw - 32px));
   max-height: min(88dvh, 720px);
+  overflow: hidden;
   color: var(--ink);
   opacity: 0;
   translate: 0 8px;
@@ -623,7 +624,7 @@ dialog {
     overlay 240ms var(--ease-out) allow-discrete,
     display 240ms var(--ease-out) allow-discrete;
 }
-dialog[open] { opacity: 1; translate: 0 0; scale: 1; }
+dialog[open] { display: flex; flex-direction: column; opacity: 1; translate: 0 0; scale: 1; }
 @starting-style {
   dialog[open] { opacity: 0; translate: 0 8px; scale: .98; }
 }
@@ -634,7 +635,49 @@ dialog::backdrop {
 }
 dialog[open]::backdrop { opacity: 1; }
 @starting-style { dialog[open]::backdrop { opacity: 0; } }
-dialog form { padding: 24px; overflow: auto; max-height: min(88dvh, 720px); }
+dialog form {
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: inherit;
+  overflow: hidden;
+  flex: 1;
+}
+dialog form > h2, dialog .modal-head {
+  flex: none;
+  padding: 20px 24px 0;
+  margin: 0;
+}
+dialog .modal-head { margin-bottom: 12px; }
+dialog form > .fila-botones {
+  flex: none;
+  padding: 16px 24px 20px;
+  margin: 0;
+  background: var(--card, #fff);
+  border-top: 1px solid var(--line);
+}
+dialog form > .modal-alta-cuerpo,
+#dialogo-cuerpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #c5c5ce transparent;
+}
+#dialogo-cuerpo { padding: 16px 24px; }
+dialog form > .modal-alta-cuerpo { padding: 16px 24px 8px; display: flex; flex-direction: column; gap: 14px; }
+#dialogo-cuerpo::-webkit-scrollbar,
+dialog form > .modal-alta-cuerpo::-webkit-scrollbar { width: 8px; }
+#dialogo-cuerpo::-webkit-scrollbar-thumb,
+dialog form > .modal-alta-cuerpo::-webkit-scrollbar-thumb {
+  background: #c5c5ce;
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
 dialog h2 { margin-top: 0; }
 #dialogo-cuerpo { display: grid; gap: 12px; margin-bottom: 8px; }
 #dialogo-cuerpo p { margin: 0; }
@@ -673,7 +716,10 @@ dialog h2 { margin-top: 0; }
     max-height: calc(100dvh - 16px);
     margin: auto;
   }
-  dialog form { padding: 18px; max-height: calc(100dvh - 16px); }
+  dialog form { padding: 0; max-height: calc(100dvh - 16px); }
+  dialog form > h2, dialog .modal-head { padding: 16px 18px 0; }
+  #dialogo-cuerpo { padding: 12px 18px; }
+  dialog form > .fila-botones { padding: 14px 18px 16px; }
   .alerta { flex-direction: column; align-items: stretch; }
   .estrecha { padding: 26px 18px 20px; }
   #form-venta { padding: 18px; }
