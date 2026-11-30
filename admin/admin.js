@@ -3,7 +3,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const SUPABASE_URL = 'https://ubjcorwychblpbjxulwh.supabase.co';
 const KEY = 'sb_publishable___I7onzSfTGUyjjHzqMIyw_cwVBIonA';
 const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const VISTAS = ['inicio', 'apps', 'clientes', 'venta', 'licencias', 'registros'];
+const VISTAS = ['inicio', 'apps', 'clientes', 'venta', 'licencias', 'registros', 'visitas'];
 const SECCIONES = [
   { id: 'licencias', label: 'Licencias' }
   // Otra sección: agrega { id, label } y un <div data-panel="id"> en index.html.
@@ -37,6 +37,9 @@ const state = {
   editApp: null,
   editCliente: null
 };
+let filtroClienteApp = '';
+let fichaClienteId = null;
+let periodoVisitas = 30;
 const filtros = { texto: '', estado: '', plazo: '' };
 const MENU_KEY = 'rouje-menu-abierto';
 let vista = 'inicio';
@@ -185,6 +188,27 @@ function fichas() {
   });
 }
 
+
+function appsDeCliente(clienteId) {
+  const ids = new Set();
+  const ventas = ventaPorId();
+  for (const v of state.ventas) {
+    if (v.cliente_id === clienteId && v.app_id) ids.add(v.app_id);
+  }
+  for (const lic of state.licencias) {
+    const v = ventas.get(lic.venta_id);
+    if (v?.cliente_id === clienteId && v.app_id) ids.add(v.app_id);
+  }
+  return state.apps.filter((a) => ids.has(a.id)).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+}
+function chipsApps(apps) {
+  if (!apps.length) return '<span class="chip-vacio">Sin app aún</span>';
+  return `<span class="chips">${apps.map((a) => `<span class="chip">${esc(a.nombre)}</span>`).join('')}</span>`;
+}
+function fichasDeCliente(clienteId, appId) {
+  return fichas().filter((f) => f.v.cliente_id === clienteId && (!appId || f.v.app_id === appId));
+}
+
 function pantalla(nombre) {
   $('#pantalla-carga').hidden = nombre !== 'carga';
   $('#pantalla-login').hidden = nombre !== 'login';
@@ -258,11 +282,10 @@ function mostrarVista(nombre, forzar) {
   vista = next;
   for (const v of VISTAS) {
     $('#vista-' + v).hidden = v !== vista;
-    const a = $(`#nav a[href="#${v}"]`);
-    if (a) {
+    document.querySelectorAll(`.menu a[href="#${v}"]`).forEach((a) => {
       if (v === vista) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
-    }
+    });
   }
   if (!forzar && misma && $('#vista-' + vista).childElementCount) return;
   vistaPintada = vista;
@@ -273,7 +296,8 @@ function mostrarVista(nombre, forzar) {
   else if (vista === 'registros') {
     renderRegistros();
     marcarVistos();
-  } else renderLicencias(true);
+  } else if (vista === 'visitas') renderVisitas();
+  else renderLicencias(true);
 }
 
 async function entrar(session) {
@@ -534,9 +558,15 @@ async function borrarApp(id) {
 
 function renderClientes() {
   const edit = state.editCliente;
-  const filas = state.clientes.map((c) => `
+  const lista = filtroClienteApp
+    ? state.clientes.filter((c) => appsDeCliente(c.id).some((a) => a.id === filtroClienteApp))
+    : state.clientes;
+  const filas = lista.map((c) => {
+    const apps = appsDeCliente(c.id);
+    return `
     <tr>
-      <td data-label="Nombre">${esc(c.nombre)}</td>
+      <td data-label="Nombre"><button type="button" class="nombre-cli" data-ficha="${esc(c.id)}">${esc(c.nombre)}</button></td>
+      <td data-label="Apps">${chipsApps(apps)}</td>
       <td data-label="Documento">${esc(c.documento || '—')}</td>
       <td data-label="Teléfono">${esc(c.telefono || '—')}</td>
       <td data-label="Correo">${esc(c.email || '—')}</td>
@@ -544,10 +574,18 @@ function renderClientes() {
         <button type="button" class="secundario chico" data-editar="${esc(c.id)}">Editar</button>
         <button type="button" class="peligro chico" data-borrar="${esc(c.id)}">Eliminar</button>
       </td>
-    </tr>`).join('');
+    </tr>`;
+  }).join('');
+  const filtrosApp = [
+    `<button type="button" data-app="" aria-pressed="${filtroClienteApp ? 'false' : 'true'}">Todas</button>`,
+    ...state.apps.map((a) => `<button type="button" data-app="${esc(a.id)}" aria-pressed="${filtroClienteApp === a.id ? 'true' : 'false'}">${esc(a.nombre)}</button>`)
+  ].join('');
+  let vacio = '';
+  if (!state.clientes.length) vacio = '<p class="vacio">No hay clientes.</p>';
+  else if (!lista.length) vacio = '<p class="vacio">No hay clientes de esa app.</p>';
   $('#vista-clientes').innerHTML = `
     <h1>Clientes</h1>
-    <p class="ayuda">Personas o empresas que compran una app.</p>
+    <p class="ayuda">Una ficha por persona. Si compra otra app, se suma a la misma ficha.</p>
     <button type="button" id="abrir-cliente" class="btn-nuevo">+ Nuevo cliente</button>
     <dialog id="modal-cliente" class="modal-alta">
     <form id="form-cliente">
@@ -568,10 +606,11 @@ function renderClientes() {
       </div>
     </form>
     </dialog>
-    ${state.clientes.length ? `<div class="tabla-wrap"><table class="resp">
-      <thead><tr><th>Nombre</th><th>Documento</th><th>Teléfono</th><th>Correo</th><th></th></tr></thead>
+    <div class="filtro-apps" role="group" aria-label="Filtrar por app">${filtrosApp}</div>
+    ${lista.length ? `<div class="tabla-wrap"><table class="resp">
+      <thead><tr><th>Nombre</th><th>Apps</th><th>Documento</th><th>Teléfono</th><th>Correo</th><th></th></tr></thead>
       <tbody>${filas}</tbody>
-    </table></div>` : '<p class="vacio">No hay clientes.</p>'}`;
+    </table></div>` : vacio}`;
   $('#form-cliente').addEventListener('submit', guardarCliente);
   const cerrarCliente = () => { state.editCliente = null; renderClientes(); };
   enlazarModal($('#modal-cliente'), cerrarCliente);
@@ -589,6 +628,77 @@ function renderClientes() {
   if (edit) $('#modal-cliente').showModal();
   $('#vista-clientes').querySelectorAll('[data-borrar]').forEach((btn) => {
     btn.addEventListener('click', () => borrarCliente(btn.getAttribute('data-borrar')));
+  });
+  $('#vista-clientes').querySelectorAll('[data-ficha]').forEach((btn) => {
+    btn.addEventListener('click', () => abrirFichaCliente(btn.getAttribute('data-ficha')));
+  });
+  $('#vista-clientes').querySelectorAll('.filtro-apps [data-app]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      filtroClienteApp = btn.getAttribute('data-app') || '';
+      renderClientes();
+    });
+  });
+}
+
+function abrirFichaCliente(id) {
+  const c = state.clientes.find((x) => x.id === id);
+  if (!c) { fichaClienteId = null; return; }
+  fichaClienteId = id;
+  const apps = appsDeCliente(id);
+  const dato = (k, v) => `<div><dt>${k}</dt><dd>${esc(v || '—')}</dd></div>`;
+  const bloques = (apps.length ? apps : []).map((app) => {
+    const lics = fichasDeCliente(id, app.id);
+    const items = lics.length ? lics.map((f) => {
+      const plan = appUsaPlanes(f.v.app_id)
+        ? `<p><b>Plan</b><br>${esc(textoPlan(f.lic.plan))}${planPorId(f.lic.plan) ? ` · ${esc(pen(planPorId(f.lic.plan).precio))} al mes` : ''}</p>`
+        : '';
+      const renovar = f.lic.estado === 'revocada' ? '' : `<button type="button" class="chico" data-renovar="${esc(f.lic.id)}">Renovar</button>`;
+      const suspender = f.lic.estado === 'activa' ? `<button type="button" class="secundario chico" data-suspender="${esc(f.lic.id)}">Suspender</button>` : '';
+      const revocar = f.lic.estado === 'revocada' ? '' : `<button type="button" class="peligro chico" data-revocar="${esc(f.lic.id)}">Revocar</button>`;
+      const planBtn = appUsaPlanes(f.v.app_id) && f.lic.estado !== 'revocada'
+        ? `<button type="button" class="secundario chico" data-plan="${esc(f.lic.id)}">Plan</button>`
+        : '';
+      return `<article class="ficha-lic">
+        <p class="mono">${esc(f.lic.clave)} <button type="button" class="secundario chico" data-copiar="${esc(f.lic.clave)}">Copiar</button></p>
+        ${plan}
+        <p><b>Estado</b><br><span class="badge ${esc(f.lic.estado)}">${esc(textoEstado(f.lic.estado))}</span></p>
+        <p><b>Inicio</b><br>${esc(fechaCorta(f.lic.fecha_inicio))}</p>
+        <p><b>Vencimiento</b><br>${esc(f.lic.fecha_vencimiento ? fechaCorta(f.lic.fecha_vencimiento) : 'Sin vencimiento')} · ${esc(textoDias(f.dias))}</p>
+        <p><b>Cuenta</b><br>${esc(textoCuenta(f.lic))}</p>
+        <div class="acciones">${planBtn}${renovar}${suspender}${revocar}</div>
+      </article>`;
+    }).join('') : '<p class="vacio">No hay licencias de esta app.</p>';
+    return `<section class="ficha-app"><h3>${esc(app.nombre)}</h3>${items}</section>`;
+  }).join('') || '<p class="vacio">Todavía no tiene una app.</p>';
+  abrirDialogo({
+    titulo: c.nombre,
+    ancho: true,
+    cuerpo: `<dl class="ficha-datos">
+      ${dato('Documento', c.documento)}
+      ${dato('Teléfono', c.telefono)}
+      ${dato('Correo', c.email)}
+      ${c.notas ? dato('Notas', c.notas) : ''}
+    </dl>
+    ${bloques}`,
+    cancelar: 'Cerrar',
+    ocultarOk: true,
+    onCerrar: () => { fichaClienteId = null; }
+  });
+  const root = $('#dialogo-cuerpo');
+  root.querySelectorAll('[data-copiar]').forEach((btn) => {
+    btn.addEventListener('click', () => copiar(btn.getAttribute('data-copiar'), btn));
+  });
+  root.querySelectorAll('[data-plan]').forEach((btn) => {
+    btn.addEventListener('click', () => abrirPlan(btn.getAttribute('data-plan')));
+  });
+  root.querySelectorAll('[data-renovar]').forEach((btn) => {
+    btn.addEventListener('click', () => abrirRenovar(btn.getAttribute('data-renovar')));
+  });
+  root.querySelectorAll('[data-suspender]').forEach((btn) => {
+    btn.addEventListener('click', () => cambiarEstado(btn.getAttribute('data-suspender'), 'suspendida'));
+  });
+  root.querySelectorAll('[data-revocar]').forEach((btn) => {
+    btn.addEventListener('click', () => cambiarEstado(btn.getAttribute('data-revocar'), 'revocada'));
   });
 }
 
@@ -1001,6 +1111,134 @@ function mostrarClave(clave) {
   $('#btn-copiar-clave').addEventListener('click', () => copiar(clave, $('#btn-copiar-clave')));
 }
 
+
+const ETIQUETAS_SECCION = {
+  inicio: 'Inicio',
+  apps: 'Apps',
+  procesa: 'PROCESA',
+  nexora: 'NEXORA',
+  cortostudio: 'CortoStudio',
+  misfinanzas: 'Mis Finanzas',
+  mision: 'Misión',
+  instituciones: 'Instituciones',
+  contacto: 'Contacto',
+  'privacidad-procesa': 'Privacidad de PROCESA',
+  'privacidad-nexora': 'Privacidad de NEXORA',
+  'privacidad-cortostudio': 'Privacidad de CortoStudio',
+  'privacidad-misfinanzas': 'Privacidad de Mis Finanzas'
+};
+
+function sumarDias(iso, n) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return isoHoy(new Date(y, m - 1, d + n));
+}
+
+function renderVisitas() {
+  const sec = $('#vista-visitas');
+  const periodos = [7, 30, 90].map((n) =>
+    `<button type="button" data-dias="${n}" aria-pressed="${periodoVisitas === n ? 'true' : 'false'}">${n} días</button>`
+  ).join('');
+  sec.innerHTML = `
+    <h1>Visitas</h1>
+    <p class="ayuda">Cuántas veces se abrió cada parte de la web de Rouje Technologies. No identifica a la persona.</p>
+    <div class="filtro-apps" id="periodo-visitas" role="group" aria-label="Periodo">${periodos}</div>
+    <div id="cuerpo-visitas"><p class="vacio">Cargando…</p></div>`;
+  sec.querySelectorAll('[data-dias]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      periodoVisitas = Number(btn.getAttribute('data-dias'));
+      renderVisitas();
+    });
+  });
+  pintarVisitas();
+}
+
+async function pintarVisitas() {
+  const caja = $('#cuerpo-visitas');
+  if (!caja) return;
+  try {
+    const hoy = isoHoy();
+    const desde = sumarDias(hoy, 1 - periodoVisitas);
+    const { data, error } = await sb.from('visitas_diarias')
+      .select('dia, seccion, vistas')
+      .gte('dia', desde)
+      .lte('dia', hoy)
+      .order('dia');
+    if (error) throw error;
+    caja.innerHTML = htmlVisitas(data || [], desde, hoy);
+  } catch (err) {
+    caja.innerHTML = `<p class="aviso">${esc(errorTexto(err))}</p>`;
+  }
+}
+
+function htmlVisitas(filas, desde, hoy) {
+  const dias = [];
+  for (let d = desde; d <= hoy; d = sumarDias(d, 1)) dias.push({ iso: d, total: 0 });
+  const porDia = new Map(dias.map((x) => [x.iso, x]));
+  const porSec = new Map();
+  let hoyTotal = 0;
+  for (const f of filas) {
+    const dia = String(f.dia).slice(0, 10);
+    const n = Number(f.vistas) || 0;
+    if (porDia.has(dia)) porDia.get(dia).total += n;
+    if (dia === hoy) hoyTotal += n;
+    porSec.set(f.seccion, (porSec.get(f.seccion) || 0) + n);
+  }
+  const periodoTotal = dias.reduce((s, x) => s + x.total, 0);
+  const hay = periodoTotal > 0;
+  const desglose = [...porSec.entries()]
+    .sort((a, b) => b[1] - a[1] || String(ETIQUETAS_SECCION[a[0]] || a[0]).localeCompare(ETIQUETAS_SECCION[b[0]] || b[0], 'es'))
+    .map(([id, n]) => `<tr>
+      <td data-label="Sección">${esc(ETIQUETAS_SECCION[id] || id)}</td>
+      <td class="num" data-label="Visitas">${n}</td>
+    </tr>`).join('');
+  return `
+    <div class="metricas">
+      <article class="metrica"><span>Hoy</span><strong>${hoyTotal}</strong></article>
+      <article class="metrica"><span>En estos ${periodoVisitas} días</span><strong>${periodoTotal}</strong></article>
+    </div>
+    <h2>Por día</h2>
+    ${hay ? '' : '<p class="grafico-nota">Todavía no hay visitas en este periodo.</p>'}
+    ${graficoVisitas(dias)}
+    <h2>Por sección</h2>
+    ${hay ? `<div class="tabla-wrap"><table class="resp">
+      <thead><tr><th>Sección</th><th class="num">Visitas</th></tr></thead>
+      <tbody>${desglose}</tbody>
+    </table></div>` : '<div class="tabla-wrap"><p class="vacio marco">Todavía no hay visitas.</p></div>'}`;
+}
+
+function graficoVisitas(dias) {
+  const w = 720, h = 220, padL = 36, padR = 10, padT = 16, padB = 32;
+  const max = Math.max(0, ...dias.map((d) => d.total));
+  const techo = max === 0 ? 4 : max;
+  const innerW = w - padL - padR;
+  const innerH = h - padT - padB;
+  const n = dias.length;
+  const gap = n > 60 ? 1 : n > 20 ? 2 : 4;
+  const slot = innerW / n;
+  const bw = Math.max(2, slot - gap);
+  const yDe = (v) => padT + innerH - (techo ? (v / techo) * innerH : 0);
+  const ticks = max === 0 ? [0, techo] : [...new Set([0, Math.round(techo / 2), techo])];
+  const grid = ticks.map((v) => {
+    const y = yDe(v);
+    return `<line x1="${padL}" x2="${w - padR}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#e6e9f0" stroke-width="1"></line>
+      <text x="${padL - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#5e6675" font-size="11">${v}</text>`;
+  }).join('');
+  const bars = dias.map((d, i) => {
+    const x = padL + i * slot + (slot - bw) / 2;
+    const bh = techo ? (d.total / techo) * innerH : 0;
+    const y = padT + innerH - bh;
+    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(bh, d.total ? 1.5 : 0).toFixed(1)}" fill="${d.total ? '#2b5cff' : 'transparent'}" rx="2"><title>${esc(fechaCorta(d.iso))}: ${d.total}</title></rect>`;
+  }).join('');
+  const step = n <= 8 ? 1 : n <= 16 ? 2 : n <= 31 ? 5 : 15;
+  const labels = dias.map((d, i) => {
+    if (i !== 0 && i !== n - 1 && i % step !== 0) return '';
+    const x = padL + i * slot + slot / 2;
+    const parts = d.iso.split('-');
+    return `<text x="${x.toFixed(1)}" y="${h - 8}" text-anchor="middle" fill="#5e6675" font-size="11">${Number(parts[2])}/${Number(parts[1])}</text>`;
+  }).join('');
+  return `<div class="grafico"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Visitas por día">${grid}${bars}${labels}</svg></div>`;
+}
+
 function licenciasFiltradas() {
   const q = filtros.texto.trim().toLowerCase();
   return fichas().filter((f) => {
@@ -1135,7 +1373,8 @@ function abrirPlan(id) {
       const { error } = await sb.from('licencias').update({ plan }).eq('id', id);
       if (error) throw error;
       await recargar();
-    }
+    },
+    onCerrar: volverAFicha
   });
 }
 
@@ -1173,8 +1412,15 @@ function abrirRenovar(id) {
         throw up.error;
       }
       await recargar();
-    }
+    },
+    onCerrar: volverAFicha
   });
+}
+
+function volverAFicha() {
+  if (!fichaClienteId || vista !== 'clientes') return;
+  const id = fichaClienteId;
+  queueMicrotask(() => { if (fichaClienteId === id) abrirFichaCliente(id); });
 }
 
 async function cambiarEstado(id, estado) {
@@ -1183,9 +1429,12 @@ async function cambiarEstado(id, estado) {
   const { error } = await sb.from('licencias').update({ estado }).eq('id', id);
   if (error) { mostrarAviso($('#app-msg'), errorTexto(error)); return; }
   await recargar();
+  volverAFicha();
 }
 
-function abrirDialogo({ titulo, cuerpo, ok, cancelar, ocultarOk, onOk }) {
+function abrirDialogo({ titulo, cuerpo, ok, cancelar, ocultarOk, onOk, onCerrar, ancho }) {
+  const dlg = $('#dialogo');
+  dlg.classList.toggle('ancho', !!ancho);
   $('#dialogo-titulo').textContent = titulo;
   $('#dialogo-cuerpo').innerHTML = cuerpo;
   const btnOk = $('#dialogo-ok');
@@ -1194,21 +1443,23 @@ function abrirDialogo({ titulo, cuerpo, ok, cancelar, ocultarOk, onOk }) {
   btnOk.textContent = ok || 'Guardar';
   btnCancel.textContent = cancelar || 'Cancelar';
   const form = $('#form-dialogo');
+  dlg.onclose = () => { if (onCerrar) onCerrar(); };
   form.onsubmit = async (ev) => {
     ev.preventDefault();
-    if (!onOk) { $('#dialogo').close(); return; }
+    if (!onOk) { dlg.close(); return; }
     btnOk.disabled = true;
     try {
       const seguir = await onOk();
-      if (seguir !== false) $('#dialogo').close();
+      if (seguir !== false) dlg.close();
     } catch (err) {
       mostrarAviso($('#app-msg'), errorTexto(err));
     } finally {
       btnOk.disabled = false;
     }
   };
-  btnCancel.onclick = () => $('#dialogo').close();
-  $('#dialogo').showModal();
+  btnCancel.onclick = () => dlg.close();
+  if (dlg.open) return;
+  dlg.showModal();
 }
 
 function botonesLogin(ocupado) {

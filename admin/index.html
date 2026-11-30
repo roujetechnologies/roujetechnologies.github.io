@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#f5f5f7">
 <title>Panel Rouje Technologies</title>
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="admin.css?v=10">
+<link rel="stylesheet" href="admin.css?v=11">
 </head>
 <body>
 <div id="pantalla-carga" class="puerta"><p>Cargando…</p></div>
@@ -114,6 +114,17 @@
             </nav>
           </div>
         </div>
+        <div class="grupo" data-grupo="sitio">
+          <button type="button" class="grupo-btn" aria-expanded="true" aria-controls="grupo-sitio">
+            <span>Sitio</span>
+            <svg class="flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="grupo-links" id="grupo-sitio">
+            <nav id="nav-sitio" aria-label="Sitio">
+              <a href="#visitas">Visitas</a>
+            </nav>
+          </div>
+        </div>
       </nav>
     </aside>
     <div class="contenido">
@@ -135,6 +146,7 @@
           <section id="vista-venta" hidden></section>
           <section id="vista-licencias" hidden></section>
           <section id="vista-registros" hidden></section>
+          <section id="vista-visitas" hidden></section>
         </main>
       </div>
       <p id="panel-vacio" class="vacio" hidden></p>
@@ -154,6 +166,6 @@
 </dialog>
 
 <div id="toasts" aria-live="polite"></div>
-<script type="module" src="admin.js?v=10"></script>
+<script type="module" src="admin.js?v=11"></script>
 </body>
 </html>
