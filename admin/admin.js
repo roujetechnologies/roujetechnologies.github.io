@@ -162,11 +162,17 @@ function rangoMes(hoy = isoHoy()) {
   const z = (n) => String(n).padStart(2, '0');
   return { inicio: `${y}-${z(m)}-01`, fin: `${y}-${z(m)}-${z(ultimo)}` };
 }
+const avisoTimers = new WeakMap();
 function mostrarAviso(el, texto, tipo) {
+  const prev = avisoTimers.get(el);
+  if (prev) { clearTimeout(prev); avisoTimers.delete(el); }
   if (!texto) { el.hidden = true; el.textContent = ''; el.classList.remove('info'); return; }
   el.hidden = false;
   el.textContent = texto;
   el.classList.toggle('info', tipo === 'info');
+  if (el.id === 'app-msg') {
+    avisoTimers.set(el, setTimeout(() => mostrarAviso(el, ''), 6000));
+  }
 }
 function appPorId() { return new Map(state.apps.map((a) => [a.id, a])); }
 function clientePorId() { return new Map(state.clientes.map((c) => [c.id, c])); }
