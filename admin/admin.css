@@ -505,16 +505,18 @@ main section > h1 + .ayuda { display: block; max-width: 62ch; margin: 8px 0 28px
 }
 
 .opciones {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: stretch;
 }
 .opciones label {
+  flex: 0 1 calc((100% - 16px) / 3);
+  min-width: min(100%, 132px);
   flex-direction: row;
   align-items: center;
   gap: 8px;
-  height: 100%;
+  height: auto;
   margin: 0;
   background: var(--tone);
   border: 1px solid transparent;
@@ -531,6 +533,13 @@ main section > h1 + .ayuda { display: block; max-width: 62ch; margin: 8px 0 28px
   color: var(--accent-hover);
 }
 .opciones input { width: auto; min-height: 0; accent-color: var(--accent); }
+.opciones:has(> :nth-child(2):last-child) label {
+  flex: 1 1 calc((100% - 8px) / 2);
+  min-width: min(100%, 140px);
+}
+@media (max-width: 520px) {
+  .opciones label { flex-basis: calc((100% - 8px) / 2); }
+}
 
 .filtros { display: grid; gap: 10px; margin: 0 0 18px; align-items: center; }
 .filtros input, .filtros select { margin: 0; }
@@ -545,6 +554,15 @@ main section > h1 + .ayuda { display: block; max-width: 62ch; margin: 8px 0 28px
   border: 1px solid var(--line);
   border-radius: var(--surface);
   max-width: 100%;
+  scrollbar-width: thin;
+  scrollbar-color: #c5c5ce transparent;
+}
+.tabla-wrap::-webkit-scrollbar { height: 8px; }
+.tabla-wrap::-webkit-scrollbar-thumb {
+  background: #c5c5ce;
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
 }
 table { width: 100%; border-collapse: collapse; background: transparent; }
 th, td {
@@ -571,6 +589,27 @@ tfoot td { background: #fafafa; font-variant-numeric: tabular-nums; }
   table { width: max-content; min-width: 100%; }
   th, td { white-space: nowrap; }
   td:has(.mono) .mono { margin-right: 8px; }
+  #vista-registros .tabla-wrap { overflow-x: auto; }
+  #vista-registros table { width: 100%; min-width: 100%; }
+  #vista-registros td[data-label="Nombre"],
+  #vista-registros td[data-label="Correo"],
+  #vista-registros td[data-label="Documento"] {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  #vista-registros thead th:last-child,
+  #vista-registros td.acciones {
+    position: sticky;
+    right: 0;
+    z-index: 2;
+    width: 1%;
+    white-space: nowrap;
+    background: var(--card);
+    box-shadow: -8px 0 12px -8px rgb(29 29 31 / .18);
+  }
+  #vista-registros thead th:last-child { background: #fafafa; }
+  #vista-registros tbody tr:hover td.acciones { background: #fafafa; }
 }
 
 .badge {
