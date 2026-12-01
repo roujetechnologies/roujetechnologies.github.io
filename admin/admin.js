@@ -100,6 +100,8 @@ const PLANES = [
   { id: 'tienda', nombre: 'Mi Tienda', precio: 49.99 },
   { id: 'supermarket', nombre: 'Mi Supermarket', precio: 89.99 }
 ];
+// Texto público de la landing de NEXORA (app/landing/page.tsx). No inventar otro.
+const DESC_NEXORA = 'Para bodegas, tiendas y minimarkets del Perú. Precio fijo al mes. No cobramos por cada boleta o factura.';
 function planPorId(id) { return PLANES.find((p) => p.id === id) || null; }
 function textoPlan(id) { const p = planPorId(id); return p ? p.nombre : 'Completo'; }
 function appUsaPlanes(appId) { return /nexora/i.test(state.apps.find((a) => a.id === appId)?.nombre || ''); }
@@ -113,6 +115,39 @@ function montoPrecioApp(appId) {
   if (raw == null || raw === '') return null;
   const n = Number(raw);
   return Number.isFinite(n) ? n : null;
+}
+function mesesDeDuracion(dur) {
+  if (dur == null || dur === 'total' || dur === 'fecha' || dur === 'venta_total') return null;
+  const n = Number(dur);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+function sugeridoPrecioApp(appId, { planId, duracion } = {}) {
+  if (appUsaPlanes(appId)) {
+    const plan = planPorId(planId);
+    const meses = mesesDeDuracion(duracion);
+    if (!plan) return { monto: null, etiqueta: 'Precio del plan', texto: '', bloquear: true, mostrarApp: true };
+    if (meses == null) {
+      const motivo = duracion === 'fecha'
+        ? 'Fecha a elección: escribe el precio acordado.'
+        : 'Venta total: escribe el precio acordado.';
+      return {
+        monto: null,
+        etiqueta: 'Precio del plan',
+        texto: `${plan.nombre} · ${pen(plan.precio)} al mes. ${motivo}`,
+        bloquear: true,
+        mostrarApp: true
+      };
+    }
+    const total = Math.round(plan.precio * meses * 100) / 100;
+    return {
+      monto: total,
+      etiqueta: 'Precio del plan',
+      texto: `${plan.nombre} · ${meses} ${meses === 1 ? 'mes' : 'meses'} × ${pen(plan.precio)} = ${pen(total)}`,
+      bloquear: false,
+      mostrarApp: true
+    };
+  }
+  return { monto: montoPrecioApp(appId), etiqueta: 'Precio de la app', texto: '', bloquear: false, mostrarApp: false };
 }
 function textoChipPrecio(etiqueta, monto) {
   return monto != null ? `${esc(etiqueta)} · ${esc(pen(monto))}` : esc(etiqueta);
@@ -179,8 +214,32 @@ function htmlPrecioApp(a) {
 }
 function htmlDescApp(a) {
   const d = String(a?.descripcion || '').trim();
-  if (!d) return appEsNexora(a) ? '' : '<p class="app-card-desc">Sin descripción</p>';
-  return `<p class="app-card-desc">${esc(d)}</p>`;
+  if (d) return `<p class="app-card-desc">${esc(d)}</p>`;
+  if (appEsNexora(a)) return `<p class="app-card-desc">${esc(DESC_NEXORA)}</p>`;
+  return '<p class="app-card-desc">Sin descripción</p>';
+}
+function htmlPlanesNexoraAuto() {
+  return `<div class="app-planes-auto" id="bloque-planes-app">
+    <p class="app-planes-titulo">Precios de NEXORA</p>
+    <ul class="app-card-planes app-planes-form">${PLANES.map((p) =>
+      `<li><span class="app-card-plan-nombre">${esc(p.nombre)}</span> ${esc(pen(p.precio))} al mes</li>`
+    ).join('')}</ul>
+    <p class="ayuda">Se toman de la web. No hace falta escribirlos aquí.</p>
+  </div>`;
+}
+function sincronizarCamposNexora(form) {
+  if (!form) return;
+  const es = /nexora/i.test(form.nombre?.value || '');
+  const manual = form.querySelector('#campo-precio-app');
+  const autos = form.querySelector('#bloque-planes-app');
+  if (manual) manual.hidden = es;
+  if (autos) autos.hidden = !es;
+  if (es) {
+    if (form.precio) form.precio.value = '';
+    if (!String(form.descripcion?.value || '').trim()) form.descripcion.value = DESC_NEXORA;
+  } else if (form.descripcion && String(form.descripcion.value || '').trim() === DESC_NEXORA) {
+    form.descripcion.value = '';
+  }
 }
 function enlazarCampoColor(form) {
   if (!form) return;
@@ -610,15 +669,16 @@ function renderApps() {
             <option value="otro" ${edit?.tipo === 'otro' ? 'selected' : ''}>Otro</option>
           </select>
         </label>
-        <label>Precio (S/) <input name="precio" type="number" min="0" step="0.01" inputmode="decimal" value="${edit?.precio == null || edit?.precio === '' ? '' : Number(edit.precio)}"></label>
+        <label id="campo-precio-app">Precio (S/) <input name="precio" type="number" min="0" step="0.01" inputmode="decimal" value="${edit && appEsNexora(edit) ? '' : (edit?.precio == null || edit?.precio === '' ? '' : Number(edit.precio))}"></label>
       </div>
+      ${htmlPlanesNexoraAuto()}
       <label class="campo-color">Color
         <span class="fila-color">
           <input type="color" name="color_picker" value="${esc(colorPicker)}" aria-label="Elegir color">
           <input name="color" type="text" inputmode="text" spellcheck="false" maxlength="7" placeholder="#2b5cff" value="${esc(colorHex)}" autocomplete="off">
         </span>
       </label>
-      <label>Descripción <textarea name="descripcion" rows="3">${esc(edit?.descripcion || '')}</textarea></label>
+      <label>Descripción <textarea name="descripcion" rows="3">${esc((edit && appEsNexora(edit) && !String(edit?.descripcion || '').trim() ? DESC_NEXORA : (edit?.descripcion || '')))}</textarea></label>
       <div class="fila-botones">
         <button type="button" id="app-cancelar" class="secundario">Cancelar</button>
         <button type="submit">${edit ? 'Actualizar' : 'Guardar'}</button>
@@ -628,6 +688,8 @@ function renderApps() {
     ${state.apps.length ? `<div class="apps-grid">${tarjetas}</div>` : '<p class="vacio">No hay apps.</p>'}`;
   envolverCuerpoModal($('#form-app'));
   enlazarCampoColor($('#form-app'));
+  sincronizarCamposNexora($('#form-app'));
+  $('#form-app').nombre?.addEventListener('input', () => sincronizarCamposNexora($('#form-app')));
   $('#form-app').addEventListener('submit', guardarApp);
   const cerrarApp = () => { state.editApp = null; renderApps(); };
   enlazarModal($('#modal-app'), cerrarApp);
@@ -658,11 +720,13 @@ async function guardarApp(e) {
     mostrarAviso($('#app-msg'), 'El color debe ser un código como #1E3A8A.');
     return;
   }
+  const nombre = form.nombre.value.trim();
+  const esNexora = /nexora/i.test(nombre);
   const payload = {
-    nombre: form.nombre.value.trim(),
+    nombre,
     tipo: form.tipo.value,
     descripcion: form.descripcion.value.trim() || null,
-    precio: crudo === '' ? null : Number(crudo),
+    precio: esNexora ? null : (crudo === '' ? null : Number(crudo)),
     color: color || null
   };
   btn.disabled = true;
@@ -868,14 +932,21 @@ function renderVenta() {
   const listo = state.apps.length > 0 && state.clientes.length > 0;
   const apps = state.apps.map((a) => `<option value="${esc(a.id)}">${esc(a.nombre)}</option>`).join('');
   const clientes = state.clientes.map((c) => `<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join('');
-  const montoInicial = state.apps[0] ? montoPrecioApp(state.apps[0].id) : null;
+  const appInicial = state.apps[0];
+  const conPlanInicial = appInicial ? appUsaPlanes(appInicial.id) : false;
+  const sugInicial = appInicial
+    ? sugeridoPrecioApp(appInicial.id, { planId: 'bodega', duracion: '1' })
+    : { monto: null, etiqueta: 'Precio de la app', mostrarApp: false };
+  const montoInicial = sugInicial.monto;
   $('#vista-venta').innerHTML = `
     <h1>Nueva venta</h1>
     <p class="ayuda">Elige app, cliente y tipo de venta. Al guardar se crea la clave para copiar.</p>
     ${listo ? '' : '<div class="aviso-vacio"><p><b>Antes de vender, crea un cliente.</b></p><p>También hace falta una app. El formulario aparece cuando existan las dos.</p><a href="#clientes">Ir a Clientes</a></div>'}
     <form id="form-venta" class="tarjeta" ${listo ? '' : 'hidden'}>
-      <label>App que vendes <select name="app_id" required>${apps}</select></label>
-      <label>Cliente <select name="cliente_id" required>${clientes}</select></label>
+      <div class="fila-venta-datos">
+        <label>App que vendes <select name="app_id" required>${apps}</select></label>
+        <label>Cliente <select name="cliente_id" required>${clientes}</select></label>
+      </div>
       <fieldset>
         <legend>Tipo de venta</legend>
         <div class="opciones">
@@ -884,6 +955,9 @@ function renderVenta() {
         </div>
       </fieldset>
       <p id="ayuda-modalidad" class="ayuda">La licencia vence y después se puede renovar.</p>
+      <div id="bloque-plan-venta" ${conPlanInicial ? '' : 'hidden'}>
+        ${radiosPlan('plan-venta', 'bodega', false)}
+      </div>
       <div id="bloque-duracion">
         <fieldset>
           <legend>¿Por cuánto tiempo?</legend>
@@ -897,17 +971,28 @@ function renderVenta() {
         </fieldset>
         <label id="campo-fecha">Fecha de vencimiento <input type="date" name="fecha_vencimiento"></label>
       </div>
-      ${htmlOpcionesPrecio('precio-modo', { monto: montoInicial, etiqueta: 'Precio de la app' })}
+      ${htmlOpcionesPrecio('precio-modo', { monto: montoInicial, etiqueta: sugInicial.etiqueta, mostrarApp: sugInicial.mostrarApp })}
+      <p id="venta-sugerido" class="ayuda"${sugInicial.texto ? '' : ' hidden'}>${esc(sugInicial.texto || '')}</p>
       <div class="grid-2">
-        <label>Precio en soles <input name="precio" type="number" min="0" step="0.01" inputmode="decimal" required value="${montoInicial != null ? montoInicial.toFixed(2) : '0'}"></label>
+        <label>Precio en soles <input name="precio" type="number" min="0" step="0.01" inputmode="decimal" required value="${montoInicial != null ? Number(montoInicial).toFixed(2) : '0'}"></label>
         <label>Fecha de la venta <input name="fecha_venta" type="date" required></label>
       </div>
-      <label>Notas, opcional <textarea name="notas" placeholder="Algo que quieras recordar de esta venta"></textarea></label>
+      <label>Notas, opcional <textarea name="notas" rows="2" placeholder="Algo que quieras recordar de esta venta"></textarea></label>
       <button type="submit">Guardar y generar clave</button>
     </form>`;
   const form = $('#form-venta');
   if (!form) return;
   form.fecha_venta.value = isoHoy();
+  const inputPrecio = form.precio;
+  const nota = $('#venta-sugerido');
+  const cajaPlan = $('#bloque-plan-venta');
+  let tocado = false;
+  inputPrecio.addEventListener('input', () => { tocado = true; });
+  const duracionActual = () => (form.modalidad.value === 'venta_total' ? 'total' : form.duracion.value);
+  const sugerido = () => sugeridoPrecioApp(form.app_id.value, {
+    planId: form.querySelector('input[name="plan-venta"]:checked')?.value,
+    duracion: duracionActual()
+  });
   const sync = () => {
     const total = form.modalidad.value === 'venta_total';
     $('#bloque-duracion').hidden = total;
@@ -917,32 +1002,40 @@ function renderVenta() {
     const porFecha = form.duracion.value === 'fecha';
     $('#campo-fecha').hidden = total || !porFecha;
     form.fecha_vencimiento.required = !total && porFecha;
+    if (cajaPlan) cajaPlan.hidden = !appUsaPlanes(form.app_id.value);
   };
-  form.addEventListener('change', sync);
-  form.addEventListener('submit', guardarVenta);
-  const inputPrecio = form.precio;
-  let tocado = false;
-  inputPrecio.addEventListener('input', () => { tocado = true; });
-  const refrescarPrecio = () => {
-    const monto = montoPrecioApp(form.app_id.value);
+  const refrescarPrecio = (porChip) => {
+    const sug = sugerido();
     const caja = form.querySelector('[data-ops-precio="precio-modo"]');
-    const modo = tocado
-      ? (caja?.querySelector('input:checked')?.value || 'cero')
-      : (monto != null ? 'app' : 'cero');
-    pintarOpcionesPrecio(caja, 'precio-modo', { monto, etiqueta: 'Precio de la app', modo });
-    if (!tocado) inputPrecio.value = monto != null ? monto.toFixed(2) : '0';
-  };
-  form.app_id.addEventListener('change', refrescarPrecio);
-  form.addEventListener('change', (e) => {
-    if (e.target.name !== 'precio-modo') return;
-    tocado = false;
-    if (e.target.value === 'cero') inputPrecio.value = '0';
-    else {
-      const monto = montoPrecioApp(form.app_id.value);
-      if (monto != null) inputPrecio.value = monto.toFixed(2);
+    let modo = caja?.querySelector('input:checked')?.value || 'cero';
+    if (!porChip && !tocado) modo = sug.monto != null ? 'app' : 'cero';
+    pintarOpcionesPrecio(caja, 'precio-modo', { monto: sug.monto, etiqueta: sug.etiqueta, mostrarApp: sug.mostrarApp, modo });
+    if (nota) {
+      nota.hidden = !sug.texto;
+      nota.textContent = sug.texto || '';
     }
+    if (porChip) {
+      tocado = false;
+      if (modo === 'cero') inputPrecio.value = '0';
+      else if (sug.monto != null) inputPrecio.value = Number(sug.monto).toFixed(2);
+      return;
+    }
+    if (sug.bloquear || modo === 'cero') {
+      if (!tocado && modo === 'cero') inputPrecio.value = '0';
+      return;
+    }
+    if (!tocado && sug.monto != null) inputPrecio.value = Number(sug.monto).toFixed(2);
+  };
+  form.addEventListener('change', (e) => {
+    const n = e.target.name;
+    if (n === 'app_id') tocado = false;
+    if (n === 'modalidad' || n === 'duracion' || n === 'app_id') sync();
+    if (n === 'precio-modo') refrescarPrecio(true);
+    else if (n === 'app_id' || n === 'plan-venta' || n === 'duracion' || n === 'modalidad') refrescarPrecio(false);
   });
+  form.addEventListener('submit', guardarVenta);
   sync();
+  refrescarPrecio(false);
 }
 
 async function crearVentaLicencia({ appId, clienteId, modalidad, precio, moneda, fecha, vencimiento, notas, cuentaEmail, cuentaRegistradaAt, plan }) {
@@ -1001,6 +1094,8 @@ async function guardarVenta(e) {
   }
   btn.disabled = true;
   mostrarAviso($('#app-msg'), '');
+  const conPlan = appUsaPlanes(form.app_id.value);
+  const plan = conPlan ? (form.querySelector('input[name="plan-venta"]:checked')?.value || 'bodega') : null;
   const { lic, error } = await crearVentaLicencia({
     appId: form.app_id.value,
     clienteId: form.cliente_id.value,
@@ -1009,7 +1104,8 @@ async function guardarVenta(e) {
     moneda: 'PEN',
     fecha,
     vencimiento,
-    notas: form.notas.value.trim() || null
+    notas: form.notas.value.trim() || null,
+    plan
   });
   btn.disabled = false;
   if (error || !lic) {
@@ -1206,30 +1302,9 @@ function enlazarPrecioActivar(appId, conPlan) {
   let tocado = false;
   input.addEventListener('input', () => { tocado = true; });
   const sugerido = () => {
-    if (conPlan) {
-      const plan = planPorId(document.querySelector('input[name="plan-reg"]:checked')?.value);
-      const dur = document.querySelector('input[name="dur-reg"]:checked')?.value || '1';
-      if (!plan) return { monto: null, etiqueta: 'Precio del plan', texto: '', bloquear: true, mostrarApp: true };
-      if (dur === 'total') {
-        return {
-          monto: null,
-          etiqueta: 'Precio del plan',
-          texto: `${plan.nombre} · ${pen(plan.precio)} al mes. Venta total: escribe el precio acordado.`,
-          bloquear: true,
-          mostrarApp: true
-        };
-      }
-      const meses = Number(dur);
-      const total = Math.round(plan.precio * meses * 100) / 100;
-      return {
-        monto: total,
-        etiqueta: 'Precio del plan',
-        texto: `${plan.nombre} · ${meses} ${meses === 1 ? 'mes' : 'meses'} × ${pen(plan.precio)} = ${pen(total)}`,
-        bloquear: false,
-        mostrarApp: true
-      };
-    }
-    return { monto: montoPrecioApp(appId), etiqueta: 'Precio de la app', texto: '', bloquear: false, mostrarApp: false };
+    const planId = document.querySelector('input[name="plan-reg"]:checked')?.value;
+    const dur = document.querySelector('input[name="dur-reg"]:checked')?.value || '1';
+    return sugeridoPrecioApp(appId, { planId, duracion: dur });
   };
   const refrescar = (porChip) => {
     const sug = sugerido();

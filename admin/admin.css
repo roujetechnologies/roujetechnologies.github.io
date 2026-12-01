@@ -230,7 +230,16 @@ button.ojo svg { width: 22px; height: 22px; display: block; }
   .grid-2 .ancho { grid-column: 1 / -1; }
 }
 
-.shell { min-height: 100dvh; display: grid; grid-template-columns: 252px minmax(0, 1fr); }
+#app:not([hidden]) {
+  height: 100dvh;
+  overflow: hidden;
+}
+.shell {
+  min-height: 0;
+  height: 100%;
+  display: grid;
+  grid-template-columns: 252px minmax(0, 1fr);
+}
 .lado {
   background: #fff;
   border-right: 1px solid var(--line);
@@ -419,6 +428,8 @@ button.ojo svg { width: 22px; height: 22px; display: block; }
   gap: 10px;
 }
 #modal-app .fila-app-datos > label { margin-bottom: 10px; }
+#modal-app .fila-app-datos:has(#campo-precio-app[hidden]) { grid-template-columns: 1fr; }
+#modal-app .app-planes-auto { margin-bottom: 10px; }
 #modal-app .campo-color { align-items: stretch; }
 #modal-app .fila-color {
   display: flex;
@@ -470,7 +481,22 @@ dialog.modal-alta { width: min(560px, calc(100vw - 32px)); }
 }
 .icono-cerrar:hover { background: var(--tone); color: var(--ink); }
 #nav, #nav-sitio { display: flex; flex-direction: column; gap: 2px; padding: 2px 0 8px; background: transparent; border: 0; }
-.contenido { min-width: 0; }
+.contenido {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #c5c5ce transparent;
+}
+.contenido::-webkit-scrollbar { width: 8px; }
+.contenido::-webkit-scrollbar-thumb {
+  background: #c5c5ce;
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
 .barra {
   position: sticky;
   top: 0;
@@ -584,7 +610,7 @@ dialog.modal-alta { width: min(560px, calc(100vw - 32px)); }
 }
 
 @media (max-width: 800px) {
-  .shell { display: flex; flex-direction: column; }
+  .shell { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
   .contenido, [data-panel] { display: contents; }
   .barra { order: 1; }
   .lado {
@@ -609,7 +635,22 @@ dialog.modal-alta { width: min(560px, calc(100vw - 32px)); }
   #nav::-webkit-scrollbar, #nav-sitio::-webkit-scrollbar { display: none; }
   #nav a, #nav-sitio a { width: auto; flex: none; background: var(--tone); }
   #nav a[aria-current="page"], #nav-sitio a[aria-current="page"] { background: var(--accent-soft); }
-  main { order: 3; }
+  main {
+    order: 3;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #c5c5ce transparent;
+  }
+  main::-webkit-scrollbar { width: 8px; }
+  main::-webkit-scrollbar-thumb {
+    background: #c5c5ce;
+    border-radius: 8px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
   .barra-in { padding: 10px 16px; }
   .barra-in strong { font-size: .95rem; }
   #quien { max-width: 46vw; }
@@ -634,9 +675,42 @@ main section > h1 + .ayuda { display: block; max-width: 62ch; margin: 8px 0 28px
 #form-venta {
   max-width: 640px;
   margin: 0;
-  padding: 28px;
+  padding: 18px 20px 20px;
 }
-#form-venta > button[type="submit"] { width: 100%; margin-top: 4px; }
+#form-venta > button[type="submit"] { width: 100%; margin-top: 8px; min-height: 44px; }
+#form-venta label { margin: 0 0 10px; gap: 5px; }
+#form-venta input,
+#form-venta select,
+#form-venta textarea { min-height: 40px; padding: 7px 11px; }
+#form-venta textarea { min-height: 64px; max-height: 88px; }
+#form-venta fieldset { margin: 0 0 10px; }
+#form-venta .opciones label { min-height: 38px; padding: 6px 10px; }
+#form-venta .ayuda { margin: 0 0 10px; }
+#vista-venta > h1 + .ayuda { margin: 8px 0 16px; }
+.fila-venta-datos {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0 12px;
+}
+@media (min-width: 560px) {
+  .fila-venta-datos { grid-template-columns: 1fr 1fr; }
+}
+.app-planes-auto {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  background: var(--tone);
+  border: 1px solid var(--line);
+  border-radius: var(--control);
+}
+.app-planes-titulo {
+  margin: 0 0 6px;
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: -.01em;
+}
+.app-planes-form { margin: 0; }
+.app-planes-auto .ayuda { margin: 6px 0 0; font-size: .75rem; }
+#venta-sugerido { margin: -4px 0 10px; }
 #form-app > .fila-botones, #form-cliente > .fila-botones, dialog form > .fila-botones { margin-top: 4px; }
 .tarjeta { margin-bottom: 16px; }
 #form-venta.tarjeta { margin-bottom: 0; }
@@ -935,7 +1009,7 @@ dialog h2 { margin-top: 0; }
   dialog form > .fila-botones { padding: 14px 18px 16px; }
   .alerta { flex-direction: column; align-items: stretch; }
   .estrecha { padding: 26px 18px 20px; }
-  #form-venta { padding: 18px; }
+  #form-venta { padding: 16px; }
 }
 @media (max-width: 560px) {
   .metricas { grid-template-columns: 1fr; }
