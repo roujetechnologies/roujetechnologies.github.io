@@ -797,27 +797,23 @@ main section > h1 + .ayuda { display: block; max-width: 62ch; margin: 8px 0 28px
 }
 
 .tabla-wrap {
-  overflow-x: auto;
+  overflow-x: hidden;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--surface);
   max-width: 100%;
-  scrollbar-width: thin;
-  scrollbar-color: #c5c5ce transparent;
 }
-.tabla-wrap::-webkit-scrollbar { height: 8px; }
-.tabla-wrap::-webkit-scrollbar-thumb {
-  background: #c5c5ce;
-  border-radius: 8px;
-  border: 2px solid transparent;
-  background-clip: content-box;
-}
-table { width: 100%; border-collapse: collapse; background: transparent; }
+table { width: 100%; border-collapse: collapse; background: transparent; table-layout: auto; }
 th, td {
   text-align: left;
-  padding: 13px 16px;
+  padding: 12px 12px;
   border-bottom: 1px solid var(--line);
   vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+td.acciones, th:last-child {
+  overflow-wrap: normal;
+  width: 1%;
 }
 th {
   font-size: .6875rem;
@@ -833,32 +829,11 @@ tbody tr:hover td { background: #fafafa; }
 td.num, th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 tfoot td { background: #fafafa; font-variant-numeric: tabular-nums; }
 .acciones { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-@media (min-width: 801px) {
-  table { width: max-content; min-width: 100%; }
-  th, td { white-space: nowrap; }
-  td:has(.mono) .mono { margin-right: 8px; }
-  #vista-registros .tabla-wrap { overflow-x: auto; }
-  #vista-registros table { width: 100%; min-width: 100%; }
-  #vista-registros td[data-label="Nombre"],
-  #vista-registros td[data-label="Correo"],
-  #vista-registros td[data-label="Documento"] {
-    white-space: normal;
-    overflow-wrap: anywhere;
-    word-break: break-word;
-  }
-  #vista-registros thead th:last-child,
-  #vista-registros td.acciones {
-    position: sticky;
-    right: 0;
-    z-index: 2;
-    width: 1%;
-    white-space: nowrap;
-    background: var(--card);
-    box-shadow: -8px 0 12px -8px rgb(29 29 31 / .18);
-  }
-  #vista-registros thead th:last-child { background: #fafafa; }
-  #vista-registros tbody tr:hover td.acciones { background: #fafafa; }
+td.acciones > button {
+  justify-content: center;
+  min-width: 5.6rem;
 }
+td:has(.mono) .mono { margin-right: 6px; }
 
 .badge {
   display: inline-flex;
@@ -1088,21 +1063,52 @@ dialog h2 { margin-top: 0; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip {
-  display: inline-flex; align-items: center;
-  background: var(--accent-soft); color: var(--accent-hover);
-  border-radius: 999px; padding: 3px 9px; font-size: .8125rem; font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  background: color-mix(in srgb, var(--app-color, var(--accent)) 22%, #fff);
+  color: var(--ink);
+  box-shadow: inset 3px 0 0 var(--app-color, var(--accent));
+  border-radius: 999px;
+  padding: 3px 9px 3px 10px;
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: -.01em;
 }
-.chip-vacio { color: var(--muted); }
+.chip-vacio, .dato-vacio { color: var(--muted); font-weight: 400; }
 button.nombre-cli {
-  background: none; color: var(--accent); font-weight: 600; padding: 0; min-height: 0;
-  border-radius: 0; text-align: left; translate: none;
+  background: none;
+  color: var(--ink);
+  font-weight: 600;
+  padding: 0;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  text-align: left;
+  translate: none;
+  width: auto;
+  box-shadow: none;
 }
-button.nombre-cli:hover { background: none; color: var(--accent-hover); text-decoration: underline; translate: none; }
+button.nombre-cli:hover,
+button.nombre-cli:focus,
+button.nombre-cli:focus-visible {
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  translate: none;
+  outline: none;
+  box-shadow: none;
+}
 
 .filtro-apps { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 16px; }
 .filtro-apps button {
-  background: var(--card); color: var(--ink); border: 1px solid var(--line-strong);
-  min-height: 38px; font-weight: 600;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  min-height: 34px;
+  padding: 0 12px;
+  font-size: .8125rem;
+  font-weight: 600;
 }
 .filtro-apps button:hover { background: var(--tone); }
 .filtro-apps button[aria-pressed="true"] {

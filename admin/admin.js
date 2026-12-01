@@ -368,7 +368,14 @@ function appsDeCliente(clienteId) {
 }
 function chipsApps(apps) {
   if (!apps.length) return '<span class="chip-vacio">Sin app aún</span>';
-  return `<span class="chips">${apps.map((a) => `<span class="chip">${esc(a.nombre)}</span>`).join('')}</span>`;
+  return `<span class="chips">${apps.map((a) =>
+    `<span class="chip" style="--app-color: ${esc(colorApp(a))}">${esc(a.nombre)}</span>`
+  ).join('')}</span>`;
+}
+function celdaOpcional(valor, vacio) {
+  const s = String(valor ?? '').trim();
+  if (s) return esc(s);
+  return `<span class="dato-vacio">${esc(vacio)}</span>`;
 }
 function fichasDeCliente(clienteId, appId) {
   return fichas().filter((f) => f.v.cliente_id === clienteId && (!appId || f.v.app_id === appId));
@@ -760,9 +767,9 @@ function renderClientes() {
     <tr>
       <td data-label="Nombre"><button type="button" class="nombre-cli" data-ficha="${esc(c.id)}">${esc(c.nombre)}</button></td>
       <td data-label="Apps">${chipsApps(apps)}</td>
-      <td data-label="Documento">${esc(c.documento || '—')}</td>
-      <td data-label="Teléfono">${esc(c.telefono || '—')}</td>
-      <td data-label="Correo">${esc(c.email || '—')}</td>
+      <td data-label="Documento">${celdaOpcional(c.documento, 'Sin documento')}</td>
+      <td data-label="Teléfono">${celdaOpcional(c.telefono, 'Sin teléfono')}</td>
+      <td data-label="Correo">${celdaOpcional(c.email, 'Sin correo')}</td>
       <td class="acciones" data-label="">
         <button type="button" class="secundario chico" data-editar="${esc(c.id)}">Editar</button>
         <button type="button" class="peligro chico" data-borrar="${esc(c.id)}">Eliminar</button>
@@ -839,7 +846,8 @@ function abrirFichaCliente(id) {
   if (!c) { fichaClienteId = null; return; }
   fichaClienteId = id;
   const apps = appsDeCliente(id);
-  const dato = (k, v) => `<div><dt>${k}</dt><dd>${esc(v || '—')}</dd></div>`;
+  const vacioFicha = { Documento: 'Sin documento', Teléfono: 'Sin teléfono', Correo: 'Sin correo' };
+  const dato = (k, v) => `<div><dt>${k}</dt><dd>${celdaOpcional(v, vacioFicha[k] || '')}</dd></div>`;
   const bloques = (apps.length ? apps : []).map((app) => {
     const lics = fichasDeCliente(id, app.id);
     const items = lics.length ? lics.map((f) => {
@@ -1217,8 +1225,8 @@ function renderRegistros() {
       <td data-label="Nombre">${esc(nombreRegistro(r))}</td>
       <td data-label="Documento">${esc(r.tipo_doc)} ${esc(r.documento)}</td>
       <td data-label="Correo">${esc(r.email)}</td>
-      <td data-label="Teléfono">${esc(r.telefono || '—')}</td>
-      <td data-label="App">${esc(apps.get(r.app_id)?.nombre || '—')}</td>
+      <td data-label="Teléfono">${celdaOpcional(r.telefono, 'Sin teléfono')}</td>
+      <td data-label="App">${celdaOpcional(apps.get(r.app_id)?.nombre, 'Sin app')}</td>
       <td data-label="Fecha">${esc(fechaRegistro(r.created_at))}</td>
       <td data-label="Estado">${esc(textoEstadoRegistro(r.estado))}</td>
       <td class="acciones" data-label="">${acciones}</td>
@@ -1567,8 +1575,8 @@ function pintarListaLicencias() {
     const revocar = f.lic.estado === 'revocada' ? '' : `<button type="button" class="peligro chico" data-revocar="${esc(f.lic.id)}">Revocar</button>`;
     return `<tr>
       <td data-label="Clave"><span class="mono">${esc(f.lic.clave)}</span> <button type="button" class="secundario chico" data-copiar="${esc(f.lic.clave)}">Copiar</button></td>
-      <td data-label="App">${esc(f.app?.nombre || '—')}${appUsaPlanes(f.v.app_id) ? `<br><span class="ayuda">${esc(textoPlan(f.lic.plan))}</span>` : ''}</td>
-      <td data-label="Cliente">${esc(f.cli?.nombre || '—')}</td>
+      <td data-label="App">${f.app?.nombre ? esc(f.app.nombre) : celdaOpcional('', 'Sin app')}${appUsaPlanes(f.v.app_id) ? `<br><span class="ayuda">${esc(textoPlan(f.lic.plan))}</span>` : ''}</td>
+      <td data-label="Cliente">${celdaOpcional(f.cli?.nombre, 'Sin cliente')}</td>
       <td data-label="Cuenta">${esc(textoCuenta(f.lic))}</td>
       <td data-label="Modalidad">${esc(textoModalidad(f.v.modalidad))}</td>
       <td data-label="Precio">${esc(pen(f.v.precio))}</td>
@@ -1615,9 +1623,9 @@ function abrirDetalle(id) {
     cuerpo: `<p class="mono">${esc(f.lic.clave)}</p>
       <p><b>Cuenta</b><br>${esc(textoCuenta(f.lic))}</p>
       ${registrada}
-      <p><b>App</b><br>${esc(f.app?.nombre || '—')}</p>
+      <p><b>App</b><br>${f.app?.nombre ? esc(f.app.nombre) : '<span class="dato-vacio">Sin app</span>'}</p>
       ${appUsaPlanes(f.v.app_id) ? `<p><b>Plan</b><br>${esc(textoPlan(f.lic.plan))}${planPorId(f.lic.plan) ? ` · ${esc(pen(planPorId(f.lic.plan).precio))} al mes` : ''}</p>` : ''}
-      <p><b>Cliente</b><br>${esc(f.cli?.nombre || '—')}</p>
+      <p><b>Cliente</b><br>${celdaOpcional(f.cli?.nombre, 'Sin cliente')}</p>
       <p><b>Modalidad</b><br>${esc(textoModalidad(f.v.modalidad))}</p>
       <p><b>Precio</b><br>${esc(pen(f.v.precio))}</p>
       <p><b>Vencimiento</b><br>${esc(f.lic.fecha_vencimiento ? fechaCorta(f.lic.fecha_vencimiento) : 'Sin vencimiento')} · ${esc(textoDias(f.dias))}</p>
