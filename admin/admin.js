@@ -166,6 +166,22 @@ function textoPrecioApp(a) {
   if (a?.precio == null || a.precio === '') return 'Sin precio';
   return pen(a.precio);
 }
+function appEsNexora(a) {
+  return /nexora/i.test(a?.nombre || '');
+}
+function htmlPrecioApp(a) {
+  if (appEsNexora(a)) {
+    return `<ul class="app-card-planes">${PLANES.map((p) =>
+      `<li><span class="app-card-plan-nombre">${esc(p.nombre)}</span> ${esc(pen(p.precio))} al mes</li>`
+    ).join('')}</ul>`;
+  }
+  return `<p class="app-card-precio">${esc(textoPrecioApp(a))}</p>`;
+}
+function htmlDescApp(a) {
+  const d = String(a?.descripcion || '').trim();
+  if (!d) return appEsNexora(a) ? '' : '<p class="app-card-desc">Sin descripción</p>';
+  return `<p class="app-card-desc">${esc(d)}</p>`;
+}
 function enlazarCampoColor(form) {
   if (!form) return;
   const picker = form.querySelector('[name="color_picker"]');
@@ -567,8 +583,8 @@ function renderApps() {
       <div class="app-card-cuerpo">
         <h3>${esc(a.nombre)}</h3>
         <p class="app-card-tipo">${esc(textoTipo(a.tipo))}</p>
-        <p class="app-card-precio">${esc(textoPrecioApp(a))}</p>
-        <p class="app-card-desc">${esc(textoDescripcionApp(a))}</p>
+        ${htmlPrecioApp(a)}
+        ${htmlDescApp(a)}
         <div class="app-card-acciones">
           <button type="button" class="secundario chico" data-editar="${esc(a.id)}">Editar</button>
           <button type="button" class="peligro chico" data-borrar="${esc(a.id)}">Eliminar</button>
@@ -586,21 +602,23 @@ function renderApps() {
         <button type="button" class="icono-cerrar" aria-label="Cerrar">×</button>
       </div>
       <label>Nombre <input name="nombre" required value="${esc(edit?.nombre || '')}" autofocus></label>
-      <label>Tipo
-        <select name="tipo">
-          <option value="apk" ${!edit || edit.tipo === 'apk' ? 'selected' : ''}>APK</option>
-          <option value="web" ${edit?.tipo === 'web' ? 'selected' : ''}>Web</option>
-          <option value="otro" ${edit?.tipo === 'otro' ? 'selected' : ''}>Otro</option>
-        </select>
-      </label>
-      <label>Precio en soles <input name="precio" type="number" min="0" step="0.01" inputmode="decimal" value="${edit?.precio == null || edit?.precio === '' ? '' : Number(edit.precio)}"></label>
+      <div class="fila-app-datos">
+        <label>Tipo
+          <select name="tipo">
+            <option value="apk" ${!edit || edit.tipo === 'apk' ? 'selected' : ''}>APK</option>
+            <option value="web" ${edit?.tipo === 'web' ? 'selected' : ''}>Web</option>
+            <option value="otro" ${edit?.tipo === 'otro' ? 'selected' : ''}>Otro</option>
+          </select>
+        </label>
+        <label>Precio (S/) <input name="precio" type="number" min="0" step="0.01" inputmode="decimal" value="${edit?.precio == null || edit?.precio === '' ? '' : Number(edit.precio)}"></label>
+      </div>
       <label class="campo-color">Color
         <span class="fila-color">
           <input type="color" name="color_picker" value="${esc(colorPicker)}" aria-label="Elegir color">
           <input name="color" type="text" inputmode="text" spellcheck="false" maxlength="7" placeholder="#2b5cff" value="${esc(colorHex)}" autocomplete="off">
         </span>
       </label>
-      <label>Descripción <textarea name="descripcion">${esc(edit?.descripcion || '')}</textarea></label>
+      <label>Descripción <textarea name="descripcion" rows="3">${esc(edit?.descripcion || '')}</textarea></label>
       <div class="fila-botones">
         <button type="button" id="app-cancelar" class="secundario">Cancelar</button>
         <button type="submit">${edit ? 'Actualizar' : 'Guardar'}</button>
