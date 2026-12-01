@@ -279,6 +279,103 @@ button.ojo svg { width: 22px; height: 22px; display: block; }
 .grupo.cerrado .flecha { transform: rotate(-90deg); }
 .grupo.cerrado .grupo-links { display: none; }
 .btn-nuevo { margin: 0 0 18px; }
+.apps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 220px));
+  gap: 14px;
+  justify-content: start;
+  margin: 0 0 8px;
+}
+.app-card {
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: color-mix(in srgb, var(--app-color, var(--accent)) 8%, #fff);
+  border: 1px solid var(--line);
+  border-radius: var(--surface);
+  overflow: hidden;
+  transition: translate 200ms var(--ease-out), border-color 200ms ease;
+}
+.app-card-franja {
+  flex: none;
+  height: 8px;
+  background: var(--app-color, var(--accent));
+}
+.app-card-cuerpo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 14px 16px 14px;
+}
+.app-card h3 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 1.05rem;
+  letter-spacing: -.03em;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-card-tipo {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: .8125rem;
+  font-weight: 600;
+}
+.app-card-precio {
+  margin: 6px 0 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+}
+.app-card-desc {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: .8125rem;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.app-card-acciones {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 10px;
+}
+.app-card-acciones > button {
+  flex: 1 1 0;
+  width: auto;
+  justify-content: center;
+  min-width: 0;
+  white-space: nowrap;
+}
+.campo-color { align-items: stretch; }
+.fila-color {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fila-color input[type="color"] {
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  min-height: 48px;
+  padding: 4px;
+  cursor: pointer;
+}
+.fila-color input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: .04em;
+}
+
 dialog.modal-alta { width: min(560px, calc(100vw - 32px)); }
 .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
 .modal-head h2 { margin: 0; font-size: 1.35rem; }
@@ -740,13 +837,13 @@ dialog h2 { margin-top: 0; }
 #ayuda-modalidad { margin: -4px 0 16px; }
 
 @media (hover: hover) and (pointer: fine) {
-  .metrica:hover, .alerta:hover { translate: 0 -3px; }
+  .metrica:hover, .alerta:hover, .app-card:hover { translate: 0 -3px; }
   .btn-nuevo:hover,
   .login-acciones button:hover,
   #form-venta > button[type="submit"]:hover,
   #btn-creada-entrar:hover,
   .aviso-vacio a:hover { translate: 0 -2px; }
-  .metrica:hover { border-color: #d5d5dc; }
+  .metrica:hover, .app-card:hover { border-color: #d5d5dc; }
 }
 
 @media (max-width: 640px) {
@@ -766,6 +863,14 @@ dialog h2 { margin-top: 0; }
 @media (max-width: 560px) {
   .metricas { grid-template-columns: 1fr; }
   main { padding: 20px 16px 48px; }
+  .apps-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .app-card-cuerpo { padding: 12px; }
+  .app-card-desc { -webkit-line-clamp: 2; }
+  .app-card-acciones { gap: 6px; }
+  .app-card-acciones > button { padding: 0 6px; }
 }
 
 @media (max-width: 800px) {

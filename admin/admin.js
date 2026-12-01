@@ -148,6 +148,35 @@ function textoEstado(e) {
   return 'Activa';
 }
 function textoTipo(t) { return t === 'web' ? 'Web' : t === 'otro' ? 'Otro' : 'APK'; }
+const COLOR_APP_DEFECTO = '#2b5cff';
+function normalizarColor(valor) {
+  const v = String(valor ?? '').trim();
+  if (!v) return '';
+  const hex = v.startsWith('#') ? v : `#${v}`;
+  return /^#([0-9A-Fa-f]{6})$/.test(hex) ? `#${hex.slice(1).toUpperCase()}` : null;
+}
+function colorApp(a) {
+  return normalizarColor(a?.color) || COLOR_APP_DEFECTO;
+}
+function textoDescripcionApp(a) {
+  const d = String(a?.descripcion || '').trim();
+  return d || 'Sin descripción';
+}
+function textoPrecioApp(a) {
+  if (a?.precio == null || a.precio === '') return 'Sin precio';
+  return pen(a.precio);
+}
+function enlazarCampoColor(form) {
+  if (!form) return;
+  const picker = form.querySelector('[name="color_picker"]');
+  const hex = form.querySelector('[name="color"]');
+  if (!picker || !hex) return;
+  picker.addEventListener('input', () => { hex.value = picker.value.toUpperCase(); });
+  hex.addEventListener('input', () => {
+    const n = normalizarColor(hex.value);
+    if (n) picker.value = n;
+  });
+}
 function errorTexto(err) {
   const m = err?.message || 'No se pudo completar la operación.';
   const code = err?.code || '';
@@ -398,7 +427,7 @@ async function cargar() {
 }
 async function cargarDatos() {
   const [apps, clientes, ventas, licencias, renovaciones, registros] = await Promise.all([
-    sb.from('apps').select('id, nombre, tipo, descripcion, precio').order('nombre'),
+    sb.from('apps').select('id, nombre, tipo, descripcion, precio, color').order('nombre'),
     sb.from('clientes').select('id, nombre, documento, telefono, email, notas').order('nombre'),
     sb.from('ventas').select('id, app_id, cliente_id, modalidad, precio, moneda, fecha_venta, notas').order('fecha_venta', { ascending: false }),
     sb.from('licencias').select('id, venta_id, clave, fecha_inicio, fecha_vencimiento, estado, dispositivo, created_at, cuenta_email, cuenta_registrada_at, plan').order('created_at', { ascending: false }),
@@ -529,17 +558,23 @@ function enlazarModal(modal, cerrar) {
 }
 function renderApps() {
   const edit = state.editApp;
-  const filas = state.apps.map((a) => `
-    <tr>
-      <td data-label="Nombre">${esc(a.nombre)}</td>
-      <td data-label="Tipo">${esc(textoTipo(a.tipo))}</td>
-      <td data-label="Precio">${a.precio == null || a.precio === '' ? '—' : esc(pen(a.precio))}</td>
-      <td data-label="Descripción">${esc(a.descripcion || '—')}</td>
-      <td class="acciones" data-label="">
-        <button type="button" class="secundario chico" data-editar="${esc(a.id)}">Editar</button>
-        <button type="button" class="peligro chico" data-borrar="${esc(a.id)}">Eliminar</button>
-      </td>
-    </tr>`).join('');
+  const colorGuardado = normalizarColor(edit?.color) || '';
+  const colorPicker = colorGuardado || COLOR_APP_DEFECTO;
+  const colorHex = edit ? colorGuardado : COLOR_APP_DEFECTO;
+  const tarjetas = state.apps.map((a) => `
+    <article class="app-card" style="--app-color: ${esc(colorApp(a))}">
+      <div class="app-card-franja" aria-hidden="true"></div>
+      <div class="app-card-cuerpo">
+        <h3>${esc(a.nombre)}</h3>
+        <p class="app-card-tipo">${esc(textoTipo(a.tipo))}</p>
+        <p class="app-card-precio">${esc(textoPrecioApp(a))}</p>
+        <p class="app-card-desc">${esc(textoDescripcionApp(a))}</p>
+        <div class="app-card-acciones">
+          <button type="button" class="secundario chico" data-editar="${esc(a.id)}">Editar</button>
+          <button type="button" class="peligro chico" data-borrar="${esc(a.id)}">Eliminar</button>
+        </div>
+      </div>
+    </article>`).join('');
   $('#vista-apps').innerHTML = `
     <h1>Apps</h1>
     <p class="ayuda">Productos que vendes: APK, web u otro.</p>
@@ -559,6 +594,12 @@ function renderApps() {
         </select>
       </label>
       <label>Precio en soles <input name="precio" type="number" min="0" step="0.01" inputmode="decimal" value="${edit?.precio == null || edit?.precio === '' ? '' : Number(edit.precio)}"></label>
+      <label class="campo-color">Color
+        <span class="fila-color">
+          <input type="color" name="color_picker" value="${esc(colorPicker)}" aria-label="Elegir color">
+          <input name="color" type="text" inputmode="text" spellcheck="false" maxlength="7" placeholder="#2b5cff" value="${esc(colorHex)}" autocomplete="off">
+        </span>
+      </label>
       <label>Descripción <textarea name="descripcion">${esc(edit?.descripcion || '')}</textarea></label>
       <div class="fila-botones">
         <button type="button" id="app-cancelar" class="secundario">Cancelar</button>
@@ -566,11 +607,9 @@ function renderApps() {
       </div>
     </form>
     </dialog>
-    ${state.apps.length ? `<div class="tabla-wrap"><table class="resp">
-      <thead><tr><th>Nombre</th><th>Tipo</th><th>Precio</th><th>Descripción</th><th></th></tr></thead>
-      <tbody>${filas}</tbody>
-    </table></div>` : '<p class="vacio">No hay apps.</p>'}`;
+    ${state.apps.length ? `<div class="apps-grid">${tarjetas}</div>` : '<p class="vacio">No hay apps.</p>'}`;
   envolverCuerpoModal($('#form-app'));
+  enlazarCampoColor($('#form-app'));
   $('#form-app').addEventListener('submit', guardarApp);
   const cerrarApp = () => { state.editApp = null; renderApps(); };
   enlazarModal($('#modal-app'), cerrarApp);
@@ -596,11 +635,17 @@ async function guardarApp(e) {
   const form = e.currentTarget;
   const btn = form.querySelector('[type="submit"]');
   const crudo = form.precio.value.trim();
+  const color = normalizarColor(form.color.value);
+  if (color === null) {
+    mostrarAviso($('#app-msg'), 'El color debe ser un código como #1E3A8A.');
+    return;
+  }
   const payload = {
     nombre: form.nombre.value.trim(),
     tipo: form.tipo.value,
     descripcion: form.descripcion.value.trim() || null,
-    precio: crudo === '' ? null : Number(crudo)
+    precio: crudo === '' ? null : Number(crudo),
+    color: color || null
   };
   btn.disabled = true;
   const q = state.editApp
