@@ -1583,12 +1583,12 @@ function pintarListaLicencias() {
       <td data-label="Vencimiento">${esc(f.lic.fecha_vencimiento ? fechaCorta(f.lic.fecha_vencimiento) : 'Sin vencimiento')}</td>
       <td data-label="Días" class="dias ${claseDias(f.dias)}">${esc(textoDias(f.dias))}</td>
       <td data-label="Estado"><span class="badge ${esc(f.lic.estado)}">${esc(textoEstado(f.lic.estado))}</span></td>
-      <td class="acciones" data-label="">${`<button type="button" class="secundario chico" data-detalle="${esc(f.lic.id)}">Detalle</button>`}${appUsaPlanes(f.v.app_id) && f.lic.estado !== 'revocada' ? `<button type="button" class="secundario chico" data-plan="${esc(f.lic.id)}">Plan</button>` : ''}${renovar}${suspender}${revocar}</td>
+      <td class="acciones" data-label=""><div class="acciones-grupo">${`<button type="button" class="secundario chico" data-detalle="${esc(f.lic.id)}">Detalle</button>`}${appUsaPlanes(f.v.app_id) && f.lic.estado !== 'revocada' ? `<button type="button" class="secundario chico" data-plan="${esc(f.lic.id)}">Plan</button>` : ''}${renovar}${suspender}${revocar}</div></td>
     </tr>`;
   }).join('');
   const vacio = state.licencias.length ? 'No hay licencias con ese filtro.' : 'No hay licencias.';
   $('#lista-licencias').innerHTML = items.length ? `<div class="tabla-wrap"><table class="resp">
-    <thead><tr><th>Clave</th><th>App</th><th>Cliente</th><th>Cuenta</th><th>Modalidad</th><th>Precio</th><th>Vencimiento</th><th>Días</th><th>Estado</th><th></th></tr></thead>
+    <thead><tr><th>Clave</th><th>App</th><th>Cliente</th><th>Cuenta</th><th>Modalidad</th><th>Precio</th><th>Vencimiento</th><th>Días</th><th>Estado</th><th>Acciones</th></tr></thead>
     <tbody>${filas}</tbody>
   </table></div>` : `<p class="vacio">${vacio}</p>`;
   const root = $('#lista-licencias');
