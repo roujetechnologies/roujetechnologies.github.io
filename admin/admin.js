@@ -108,6 +108,36 @@ function radiosPlan(nombre, actual, conCompleto) {
   const completo = conCompleto ? `<label><input type="radio" name="${nombre}" value=""${!actual ? ' checked' : ''}> Completo, sin plan</label>` : '';
   return `<fieldset><legend>Plan</legend><div class="opciones">${ops}${completo}</div></fieldset>`;
 }
+function montoPrecioApp(appId) {
+  const raw = state.apps.find((a) => a.id === appId)?.precio;
+  if (raw == null || raw === '') return null;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : null;
+}
+function textoChipPrecio(etiqueta, monto) {
+  return monto != null ? `${esc(etiqueta)} · ${esc(pen(monto))}` : esc(etiqueta);
+}
+function htmlOpcionesPrecio(name, { monto, etiqueta, mostrarApp } = {}) {
+  const tiene = Boolean(mostrarApp || monto != null);
+  const checkApp = tiene && monto != null;
+  return `<fieldset>
+    <legend>Precio</legend>
+    <div class="opciones" data-ops-precio="${esc(name)}">
+      <label><input type="radio" name="${esc(name)}" value="cero"${checkApp ? '' : ' checked'}> S/ 0</label>
+      ${tiene ? `<label><input type="radio" name="${esc(name)}" value="app"${checkApp ? ' checked' : ''}> ${textoChipPrecio(etiqueta, monto)}</label>` : ''}
+    </div>
+  </fieldset>`;
+}
+function pintarOpcionesPrecio(caja, name, { monto, etiqueta, mostrarApp, modo } = {}) {
+  if (!caja) return;
+  const tiene = Boolean(mostrarApp || monto != null);
+  const previo = modo || caja.querySelector('input:checked')?.value || 'cero';
+  const checkApp = tiene && previo === 'app';
+  caja.innerHTML = `
+    <label><input type="radio" name="${esc(name)}" value="cero"${checkApp ? '' : ' checked'}> S/ 0</label>
+    ${tiene ? `<label><input type="radio" name="${esc(name)}" value="app"${checkApp ? ' checked' : ''}> ${textoChipPrecio(etiqueta, monto)}</label>` : ''}
+  `;
+}
 function textoCuenta(lic) {
   const email = String(lic?.cuenta_email || '').trim();
   return email || 'Sin cuenta aún';
@@ -368,7 +398,7 @@ async function cargar() {
 }
 async function cargarDatos() {
   const [apps, clientes, ventas, licencias, renovaciones, registros] = await Promise.all([
-    sb.from('apps').select('id, nombre, tipo, descripcion').order('nombre'),
+    sb.from('apps').select('id, nombre, tipo, descripcion, precio').order('nombre'),
     sb.from('clientes').select('id, nombre, documento, telefono, email, notas').order('nombre'),
     sb.from('ventas').select('id, app_id, cliente_id, modalidad, precio, moneda, fecha_venta, notas').order('fecha_venta', { ascending: false }),
     sb.from('licencias').select('id, venta_id, clave, fecha_inicio, fecha_vencimiento, estado, dispositivo, created_at, cuenta_email, cuenta_registrada_at, plan').order('created_at', { ascending: false }),
@@ -503,6 +533,7 @@ function renderApps() {
     <tr>
       <td data-label="Nombre">${esc(a.nombre)}</td>
       <td data-label="Tipo">${esc(textoTipo(a.tipo))}</td>
+      <td data-label="Precio">${a.precio == null || a.precio === '' ? '—' : esc(pen(a.precio))}</td>
       <td data-label="Descripción">${esc(a.descripcion || '—')}</td>
       <td class="acciones" data-label="">
         <button type="button" class="secundario chico" data-editar="${esc(a.id)}">Editar</button>
@@ -527,6 +558,7 @@ function renderApps() {
           <option value="otro" ${edit?.tipo === 'otro' ? 'selected' : ''}>Otro</option>
         </select>
       </label>
+      <label>Precio en soles <input name="precio" type="number" min="0" step="0.01" inputmode="decimal" value="${edit?.precio == null || edit?.precio === '' ? '' : Number(edit.precio)}"></label>
       <label>Descripción <textarea name="descripcion">${esc(edit?.descripcion || '')}</textarea></label>
       <div class="fila-botones">
         <button type="button" id="app-cancelar" class="secundario">Cancelar</button>
@@ -535,7 +567,7 @@ function renderApps() {
     </form>
     </dialog>
     ${state.apps.length ? `<div class="tabla-wrap"><table class="resp">
-      <thead><tr><th>Nombre</th><th>Tipo</th><th>Descripción</th><th></th></tr></thead>
+      <thead><tr><th>Nombre</th><th>Tipo</th><th>Precio</th><th>Descripción</th><th></th></tr></thead>
       <tbody>${filas}</tbody>
     </table></div>` : '<p class="vacio">No hay apps.</p>'}`;
   envolverCuerpoModal($('#form-app'));
@@ -563,10 +595,12 @@ async function guardarApp(e) {
   e.preventDefault();
   const form = e.currentTarget;
   const btn = form.querySelector('[type="submit"]');
+  const crudo = form.precio.value.trim();
   const payload = {
     nombre: form.nombre.value.trim(),
     tipo: form.tipo.value,
-    descripcion: form.descripcion.value.trim() || null
+    descripcion: form.descripcion.value.trim() || null,
+    precio: crudo === '' ? null : Number(crudo)
   };
   btn.disabled = true;
   const q = state.editApp
@@ -771,6 +805,7 @@ function renderVenta() {
   const listo = state.apps.length > 0 && state.clientes.length > 0;
   const apps = state.apps.map((a) => `<option value="${esc(a.id)}">${esc(a.nombre)}</option>`).join('');
   const clientes = state.clientes.map((c) => `<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join('');
+  const montoInicial = state.apps[0] ? montoPrecioApp(state.apps[0].id) : null;
   $('#vista-venta').innerHTML = `
     <h1>Nueva venta</h1>
     <p class="ayuda">Elige app, cliente y tipo de venta. Al guardar se crea la clave para copiar.</p>
@@ -799,8 +834,9 @@ function renderVenta() {
         </fieldset>
         <label id="campo-fecha">Fecha de vencimiento <input type="date" name="fecha_vencimiento"></label>
       </div>
+      ${htmlOpcionesPrecio('precio-modo', { monto: montoInicial, etiqueta: 'Precio de la app' })}
       <div class="grid-2">
-        <label>Precio en soles <input name="precio" type="number" min="0" step="0.01" inputmode="decimal" required value="0"></label>
+        <label>Precio en soles <input name="precio" type="number" min="0" step="0.01" inputmode="decimal" required value="${montoInicial != null ? montoInicial.toFixed(2) : '0'}"></label>
         <label>Fecha de la venta <input name="fecha_venta" type="date" required></label>
       </div>
       <label>Notas, opcional <textarea name="notas" placeholder="Algo que quieras recordar de esta venta"></textarea></label>
@@ -821,6 +857,28 @@ function renderVenta() {
   };
   form.addEventListener('change', sync);
   form.addEventListener('submit', guardarVenta);
+  const inputPrecio = form.precio;
+  let tocado = false;
+  inputPrecio.addEventListener('input', () => { tocado = true; });
+  const refrescarPrecio = () => {
+    const monto = montoPrecioApp(form.app_id.value);
+    const caja = form.querySelector('[data-ops-precio="precio-modo"]');
+    const modo = tocado
+      ? (caja?.querySelector('input:checked')?.value || 'cero')
+      : (monto != null ? 'app' : 'cero');
+    pintarOpcionesPrecio(caja, 'precio-modo', { monto, etiqueta: 'Precio de la app', modo });
+    if (!tocado) inputPrecio.value = monto != null ? monto.toFixed(2) : '0';
+  };
+  form.app_id.addEventListener('change', refrescarPrecio);
+  form.addEventListener('change', (e) => {
+    if (e.target.name !== 'precio-modo') return;
+    tocado = false;
+    if (e.target.value === 'cero') inputPrecio.value = '0';
+    else {
+      const monto = montoPrecioApp(form.app_id.value);
+      if (monto != null) inputPrecio.value = monto.toFixed(2);
+    }
+  });
   sync();
 }
 
@@ -1038,6 +1096,9 @@ function abrirActivar(id) {
   if (!r) return;
   const hoy = isoHoy();
   const conPlan = appUsaPlanes(r.app_id);
+  const montoApp = montoPrecioApp(r.app_id);
+  const montoInicial = conPlan ? PLANES[0].precio : montoApp;
+  const etiqueta = conPlan ? 'Precio del plan' : 'Precio de la app';
   abrirDialogo({
     titulo: 'Activar licencia',
     ok: 'Activar',
@@ -1053,8 +1114,9 @@ function abrirActivar(id) {
           <label><input type="radio" name="dur-reg" value="total"> Venta total, sin vencimiento</label>
         </div>
       </fieldset>
+      ${htmlOpcionesPrecio('precio-reg', { monto: montoInicial, etiqueta, mostrarApp: conPlan })}
       <div class="grid-2">
-        <label>Precio <input id="reg-precio" type="number" min="0" step="0.01" value="0" required></label>
+        <label>Precio <input id="reg-precio" type="number" min="0" step="0.01" inputmode="decimal" value="${montoInicial != null ? Number(montoInicial).toFixed(2) : '0'}" required></label>
         <label>Moneda <select id="reg-moneda"><option value="PEN" selected>PEN</option></select></label>
         <label>Inicio <input id="reg-inicio" type="date" value="${hoy}" required></label>
       </div>
@@ -1070,31 +1132,66 @@ function abrirActivar(id) {
       setTimeout(() => mostrarClave(clave), 0);
     }
   });
-  if (conPlan) sugerirPrecioActivar();
+  enlazarPrecioActivar(r.app_id, conPlan);
 }
-// Precio sugerido = precio del plan × meses. Si Daniel escribe otro precio, se respeta.
-function sugerirPrecioActivar() {
-  const precio = $('#reg-precio');
+// Precio sugerido: app, o plan × meses en NEXORA. Si Daniel escribe otro precio, se respeta.
+function enlazarPrecioActivar(appId, conPlan) {
+  const input = $('#reg-precio');
   const nota = $('#reg-sugerido');
+  const root = $('#dialogo-cuerpo');
+  if (!input || !root) return;
   let tocado = false;
-  precio.addEventListener('input', () => { tocado = true; });
-  const calc = () => {
-    const plan = planPorId(document.querySelector('input[name="plan-reg"]:checked')?.value);
-    const dur = document.querySelector('input[name="dur-reg"]:checked')?.value || '1';
-    if (!plan) return;
-    if (dur === 'total') {
-      nota.hidden = false;
-      nota.textContent = `${plan.nombre} · ${pen(plan.precio)} al mes. Venta total: escribe el precio acordado.`;
+  input.addEventListener('input', () => { tocado = true; });
+  const sugerido = () => {
+    if (conPlan) {
+      const plan = planPorId(document.querySelector('input[name="plan-reg"]:checked')?.value);
+      const dur = document.querySelector('input[name="dur-reg"]:checked')?.value || '1';
+      if (!plan) return { monto: null, etiqueta: 'Precio del plan', texto: '', bloquear: true, mostrarApp: true };
+      if (dur === 'total') {
+        return {
+          monto: null,
+          etiqueta: 'Precio del plan',
+          texto: `${plan.nombre} · ${pen(plan.precio)} al mes. Venta total: escribe el precio acordado.`,
+          bloquear: true,
+          mostrarApp: true
+        };
+      }
+      const meses = Number(dur);
+      const total = Math.round(plan.precio * meses * 100) / 100;
+      return {
+        monto: total,
+        etiqueta: 'Precio del plan',
+        texto: `${plan.nombre} · ${meses} ${meses === 1 ? 'mes' : 'meses'} × ${pen(plan.precio)} = ${pen(total)}`,
+        bloquear: false,
+        mostrarApp: true
+      };
+    }
+    return { monto: montoPrecioApp(appId), etiqueta: 'Precio de la app', texto: '', bloquear: false, mostrarApp: false };
+  };
+  const refrescar = (porChip) => {
+    const sug = sugerido();
+    const caja = root.querySelector('[data-ops-precio="precio-reg"]');
+    const modo = caja?.querySelector('input:checked')?.value || 'cero';
+    pintarOpcionesPrecio(caja, 'precio-reg', { monto: sug.monto, etiqueta: sug.etiqueta, mostrarApp: sug.mostrarApp, modo });
+    if (nota) {
+      nota.hidden = !sug.texto;
+      nota.textContent = sug.texto || '';
+    }
+    if (porChip) {
+      tocado = false;
+      if (modo === 'cero') input.value = '0';
+      else if (sug.monto != null) input.value = Number(sug.monto).toFixed(2);
       return;
     }
-    const meses = Number(dur);
-    const total = Math.round(plan.precio * meses * 100) / 100;
-    nota.hidden = false;
-    nota.textContent = `${plan.nombre} · ${meses} ${meses === 1 ? 'mes' : 'meses'} × ${pen(plan.precio)} = ${pen(total)}`;
-    if (!tocado) precio.value = total.toFixed(2);
+    if (sug.bloquear || modo === 'cero') return;
+    if (!tocado && sug.monto != null) input.value = Number(sug.monto).toFixed(2);
   };
-  $('#dialogo-cuerpo').querySelectorAll('input[name="plan-reg"], input[name="dur-reg"]').forEach((el) => el.addEventListener('change', calc));
-  calc();
+  root.addEventListener('change', (e) => {
+    const n = e.target.name;
+    if (n === 'precio-reg') refrescar(true);
+    else if (n === 'plan-reg' || n === 'dur-reg') refrescar(false);
+  });
+  refrescar(false);
 }
 async function activarRegistro(r, { duracion, precio, moneda, fecha, plan }) {
   if (!r.cliente_id) throw new Error('Este registro no tiene cliente asociado.');
