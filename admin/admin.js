@@ -49,6 +49,7 @@ let mostrandoCreada = false;
 let vistaPintada = '';
 let cargaPendiente = null;
 let filtroReg = 'pendiente';
+let filtroRegApp = '';
 let canalRegistros = null;
 
 function esc(s) {
@@ -514,7 +515,7 @@ async function cargarDatos() {
     sb.from('ventas').select('id, app_id, cliente_id, modalidad, precio, moneda, fecha_venta, notas').order('fecha_venta', { ascending: false }),
     sb.from('licencias').select('id, venta_id, clave, fecha_inicio, fecha_vencimiento, estado, dispositivo, created_at, cuenta_email, cuenta_registrada_at, plan').order('created_at', { ascending: false }),
     sb.from('renovaciones').select('id, licencia_id, vencimiento_anterior, vencimiento_nuevo, monto, fecha'),
-    sb.from('registros').select('id, app_id, cliente_id, nombres, apellidos, email, tipo_doc, documento, telefono, estado, licencia_id, visto, created_at').order('created_at', { ascending: false })
+    sb.from('registros').select('id, app_id, cliente_id, nombres, apellidos, email, tipo_doc, documento, telefono, negocio, plan, estado, licencia_id, visto, created_at').order('created_at', { ascending: false })
   ]);
   for (const r of [apps, clientes, ventas, licencias, renovaciones, registros]) {
     if (r.error) throw r.error;
@@ -1136,7 +1137,7 @@ function fechaRegistro(ts) {
 function textoEstadoRegistro(e) {
   if (e === 'activo') return 'Activo';
   if (e === 'rechazado') return 'Rechazado';
-  return 'Pendiente';
+  return 'Pendiente de activar';
 }
 function pintarBadge() {
   const n = state.registros.filter((r) => r.estado === 'pendiente').length;
@@ -1175,7 +1176,7 @@ function sonarAviso() {
 }
 function avisarRegistro(r) {
   const nombre = nombreRegistro(r);
-  const texto = `Nuevo registro: ${nombre} (${r.email})`;
+  const texto = `Nuevo registro: ${nombre}${r.negocio ? ` · ${r.negocio}` : ''} (${r.email})`;
   toast(texto);
   sonarAviso();
   if ('Notification' in window && Notification.permission === 'granted') {
@@ -1215,18 +1216,20 @@ async function marcarVistos() {
   state.registros.forEach((r) => { r.visto = true; });
 }
 function renderRegistros() {
-  const items = state.registros.filter((r) => filtroReg === 'todos' || r.estado === filtroReg);
+  const items = state.registros.filter((r) => (filtroReg === 'todos' || r.estado === filtroReg) && (!filtroRegApp || r.app_id === filtroRegApp));
   const apps = appPorId();
+  const appsConRegistro = state.apps.filter((a) => state.registros.some((r) => r.app_id === a.id));
   const filas = items.map((r) => {
     const acciones = r.estado === 'pendiente'
       ? `<button type="button" class="chico" data-activar="${esc(r.id)}">Activar licencia</button><button type="button" class="peligro chico" data-rechazar="${esc(r.id)}">Rechazar</button>`
       : '';
     return `<tr>
-      <td data-label="Nombre">${esc(nombreRegistro(r))}</td>
-      <td data-label="Documento">${esc(r.tipo_doc)} ${esc(r.documento)}</td>
+      <td data-label="Nombre">${esc(nombreRegistro(r))}${r.negocio ? `<br><span class="ayuda">${esc(r.negocio)}</span>` : ''}</td>
+      <td data-label="Documento">${r.documento ? `${esc(r.tipo_doc)} ${esc(r.documento)}` : celdaOpcional('', 'Sin documento')}</td>
       <td data-label="Correo">${esc(r.email)}</td>
-      <td data-label="Teléfono">${celdaOpcional(r.telefono, 'Sin teléfono')}</td>
+      <td data-label="Celular">${celdaOpcional(r.telefono, 'Sin celular')}</td>
       <td data-label="App">${celdaOpcional(apps.get(r.app_id)?.nombre, 'Sin app')}</td>
+      <td data-label="Plan">${r.plan ? `${esc(textoPlan(r.plan))} · ${esc(pen(planPorId(r.plan)?.precio))}` : celdaOpcional('', '—')}</td>
       <td data-label="Fecha">${esc(fechaRegistro(r.created_at))}</td>
       <td data-label="Estado">${esc(textoEstadoRegistro(r.estado))}</td>
       <td class="acciones" data-label="">${acciones}</td>
@@ -1237,16 +1240,25 @@ function renderRegistros() {
     <p class="ayuda">Altas que llegan desde las apps. Los pendientes todavía no tienen licencia.</p>
     <div class="filtros">
       <select id="f-reg">
-        <option value="pendiente">Pendientes</option>
+        <option value="pendiente">Pendientes de activar</option>
         <option value="activo">Activos</option>
         <option value="todos">Todos</option>
       </select>
+      <select id="f-reg-app" aria-label="App">
+        <option value="">Todas las apps</option>
+        ${appsConRegistro.map((a) => `<option value="${esc(a.id)}">${esc(a.nombre)}</option>`).join('')}
+      </select>
     </div>
     ${filas ? `<div class="tabla-wrap"><table class="resp">
-      <thead><tr><th>Nombre</th><th>Documento</th><th>Correo</th><th>Teléfono</th><th>App</th><th>Fecha</th><th>Estado</th><th></th></tr></thead>
+      <thead><tr><th>Nombre</th><th>Documento</th><th>Correo</th><th>Celular</th><th>App</th><th>Plan</th><th>Fecha</th><th>Estado</th><th></th></tr></thead>
       <tbody>${filas}</tbody>
     </table></div>` : '<p class="vacio">No hay registros en este filtro.</p>'}`;
   $('#f-reg').value = filtroReg;
+  $('#f-reg-app').value = filtroRegApp;
+  $('#f-reg-app').addEventListener('change', () => {
+    filtroRegApp = $('#f-reg-app').value;
+    renderRegistros();
+  });
   $('#f-reg').addEventListener('change', () => {
     filtroReg = $('#f-reg').value;
     renderRegistros();
@@ -1264,13 +1276,15 @@ function abrirActivar(id) {
   const hoy = isoHoy();
   const conPlan = appUsaPlanes(r.app_id);
   const montoApp = montoPrecioApp(r.app_id);
-  const montoInicial = conPlan ? PLANES[0].precio : montoApp;
+  const planReg = planPorId(r.plan) ? r.plan : 'bodega';
+  const montoInicial = conPlan ? planPorId(planReg).precio : montoApp;
   const etiqueta = conPlan ? 'Precio del plan' : 'Precio de la app';
   abrirDialogo({
     titulo: 'Activar licencia',
     ok: 'Activar',
-    cuerpo: `<p>${esc(nombreRegistro(r))} · ${esc(r.email)}</p>
-      ${conPlan ? radiosPlan('plan-reg', 'bodega', false) : ''}
+    cuerpo: `<p>${esc(nombreRegistro(r))} · ${esc(r.email)}${r.negocio ? `<br>${esc(r.negocio)}` : ''}${r.telefono ? ` · ${esc(r.telefono)}` : ''}</p>
+      ${conPlan && r.plan ? `<p class="ayuda">Plan que eligió: ${esc(textoPlan(r.plan))}. Al activar, su tienda NEXORA se crea sola y su pantalla de pago pasa a la app.</p>` : ''}
+      ${conPlan ? radiosPlan('plan-reg', planReg, false) : ''}
       <fieldset>
         <legend>Duración</legend>
         <div class="opciones">
