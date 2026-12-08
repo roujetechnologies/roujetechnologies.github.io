@@ -1409,14 +1409,47 @@ const ETIQUETAS_SECCION = {
   nexora: 'NEXORA',
   cortostudio: 'CortoStudio',
   misfinanzas: 'Mis Finanzas',
+  shortmaker: 'ShortMaker',
   mision: 'Misión',
   instituciones: 'Instituciones',
   contacto: 'Contacto',
   'privacidad-procesa': 'Privacidad de PROCESA',
   'privacidad-nexora': 'Privacidad de NEXORA',
   'privacidad-cortostudio': 'Privacidad de CortoStudio',
-  'privacidad-misfinanzas': 'Privacidad de Mis Finanzas'
+  'privacidad-misfinanzas': 'Privacidad de Mis Finanzas',
+  'privacidad-shortmaker': 'Privacidad de ShortMaker'
 };
+
+const APP_DE_SECCION = {
+  inicio: 'Página Rouje',
+  apps: 'Página Rouje',
+  mision: 'Página Rouje',
+  instituciones: 'Página Rouje',
+  contacto: 'Página Rouje',
+  nexora: 'NEXORA',
+  'privacidad-nexora': 'NEXORA',
+  procesa: 'PROCESA',
+  'privacidad-procesa': 'PROCESA',
+  cortostudio: 'CortoStudio',
+  'privacidad-cortostudio': 'CortoStudio',
+  misfinanzas: 'Mis Finanzas',
+  'privacidad-misfinanzas': 'Mis Finanzas',
+  shortmaker: 'ShortMaker',
+  'privacidad-shortmaker': 'ShortMaker'
+};
+const ORDEN_APPS = ['Página Rouje', 'NEXORA', 'PROCESA', 'CortoStudio', 'Mis Finanzas', 'ShortMaker'];
+
+let nombresPaises = null;
+function nombrePais(codigo) {
+  const c = String(codigo || '').toUpperCase();
+  if (!c) return 'Desconocido';
+  try {
+    if (!nombresPaises) nombresPaises = new Intl.DisplayNames(['es'], { type: 'region' });
+    return nombresPaises.of(c) || c;
+  } catch {
+    return c;
+  }
+}
 
 function sumarDias(iso, n) {
   const [y, m, d] = iso.split('-').map(Number);
@@ -1449,7 +1482,7 @@ async function pintarVisitas() {
     const hoy = isoHoy();
     const desde = sumarDias(hoy, 1 - periodoVisitas);
     const { data, error } = await sb.from('visitas_diarias')
-      .select('dia, seccion, vistas')
+      .select('dia, seccion, pais, departamento, vistas')
       .gte('dia', desde)
       .lte('dia', hoy)
       .order('dia');
@@ -1465,6 +1498,7 @@ function htmlVisitas(filas, desde, hoy) {
   for (let d = desde; d <= hoy; d = sumarDias(d, 1)) dias.push({ iso: d, total: 0 });
   const porDia = new Map(dias.map((x) => [x.iso, x]));
   const porSec = new Map();
+  const porLugar = new Map();
   let hoyTotal = 0;
   for (const f of filas) {
     const dia = String(f.dia).slice(0, 10);
@@ -1472,6 +1506,8 @@ function htmlVisitas(filas, desde, hoy) {
     if (porDia.has(dia)) porDia.get(dia).total += n;
     if (dia === hoy) hoyTotal += n;
     porSec.set(f.seccion, (porSec.get(f.seccion) || 0) + n);
+    const lugar = `${String(f.pais || '').toUpperCase()}|${String(f.departamento || '').trim()}`;
+    porLugar.set(lugar, (porLugar.get(lugar) || 0) + n);
   }
   const periodoTotal = dias.reduce((s, x) => s + x.total, 0);
   const hay = periodoTotal > 0;
@@ -1479,7 +1515,28 @@ function htmlVisitas(filas, desde, hoy) {
     .sort((a, b) => b[1] - a[1] || String(ETIQUETAS_SECCION[a[0]] || a[0]).localeCompare(ETIQUETAS_SECCION[b[0]] || b[0], 'es'))
     .map(([id, n]) => `<tr>
       <td data-label="Sección">${esc(ETIQUETAS_SECCION[id] || id)}</td>
+      <td data-label="App">${esc(APP_DE_SECCION[id] || '—')}</td>
       <td class="num" data-label="Visitas">${n}</td>
+    </tr>`).join('');
+  const porApp = new Map(ORDEN_APPS.map((a) => [a, 0]));
+  for (const [id, n] of porSec) {
+    const app = APP_DE_SECCION[id] || 'Página Rouje';
+    porApp.set(app, (porApp.get(app) || 0) + n);
+  }
+  const filasApp = [...porApp.entries()].map(([app, n]) => `<tr>
+      <td data-label="App">${esc(app)}</td>
+      <td class="num" data-label="Visitas">${n}</td>
+    </tr>`).join('');
+  const filasLugar = [...porLugar.entries()]
+    .map(([k, n]) => {
+      const [pais, dep] = k.split('|');
+      return { pais: nombrePais(pais), dep: dep || 'Desconocido', n };
+    })
+    .sort((a, b) => b.n - a.n || a.pais.localeCompare(b.pais, 'es') || a.dep.localeCompare(b.dep, 'es'))
+    .map((x) => `<tr>
+      <td data-label="País">${esc(x.pais)}</td>
+      <td data-label="Departamento">${esc(x.dep)}</td>
+      <td class="num" data-label="Visitas">${x.n}</td>
     </tr>`).join('');
   return `
     <div class="metricas">
@@ -1489,11 +1546,22 @@ function htmlVisitas(filas, desde, hoy) {
     <h2>Por día</h2>
     ${hay ? '' : '<p class="grafico-nota">Todavía no hay visitas en este periodo.</p>'}
     ${graficoVisitas(dias)}
+    <h2>Por app</h2>
+    ${hay ? `<div class="tabla-wrap"><table class="resp">
+      <thead><tr><th>App</th><th class="num">Visitas</th></tr></thead>
+      <tbody>${filasApp}</tbody>
+    </table></div>` : '<div class="tabla-wrap"><p class="vacio marco">Todavía no hay visitas.</p></div>'}
     <h2>Por sección</h2>
     ${hay ? `<div class="tabla-wrap"><table class="resp">
-      <thead><tr><th>Sección</th><th class="num">Visitas</th></tr></thead>
+      <thead><tr><th>Sección</th><th>App</th><th class="num">Visitas</th></tr></thead>
       <tbody>${desglose}</tbody>
-    </table></div>` : '<div class="tabla-wrap"><p class="vacio marco">Todavía no hay visitas.</p></div>'}`;
+    </table></div>` : '<div class="tabla-wrap"><p class="vacio marco">Todavía no hay visitas.</p></div>'}
+    <h2>Por país / departamento</h2>
+    ${hay ? `<div class="tabla-wrap"><table class="resp">
+      <thead><tr><th>País</th><th>Departamento</th><th class="num">Visitas</th></tr></thead>
+      <tbody>${filasLugar}</tbody>
+    </table></div>
+    <p class="ayuda">El país es casi siempre exacto. El departamento es aproximado: depende de la compañía de internet. Las visitas de antes de este cambio salen como «Desconocido».</p>` : '<div class="tabla-wrap"><p class="vacio marco">Todavía no hay visitas.</p></div>'}`;
 }
 
 function graficoVisitas(dias) {
