@@ -3,7 +3,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const SUPABASE_URL = 'https://ubjcorwychblpbjxulwh.supabase.co';
 const KEY = 'sb_publishable___I7onzSfTGUyjjHzqMIyw_cwVBIonA';
 const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const VISTAS = ['inicio', 'apps', 'clientes', 'venta', 'licencias', 'registros', 'visitas'];
+const VISTAS = ['inicio', 'apps', 'clientes', 'venta', 'licencias', 'registros', 'visitas', 'proyectos'];
 const SECCIONES = [
   { id: 'licencias', label: 'Licencias' }
   // Otra sección: agrega { id, label } y un <div data-panel="id"> en index.html.
@@ -470,6 +470,7 @@ function mostrarVista(nombre, forzar) {
     renderRegistros();
     marcarVistos();
   } else if (vista === 'visitas') renderVisitas();
+  else if (vista === 'proyectos') renderProyectos();
   else renderLicencias(true);
 }
 
@@ -2075,3 +2076,172 @@ sb.auth.getSession().then(({ data, error }) => {
 }).catch(() => {
   if (!arranque) mostrarLogin('No se pudo conectar. Revisa la red e inténtalo de nuevo.');
 });
+
+// ---------- Proyectos: dónde está alojado cada proyecto (solo admin, vía RPC) ----------
+const CAMPOS_PROYECTO = [
+  { k: 'codigo', label: 'Código (GitHub)', max: 300, ph: 'https://github.com/roujetechnologies/...' },
+  { k: 'alojamiento', label: 'Publicado en', max: 300, ph: 'Vercel, GitHub Pages, APK, PC…' },
+  { k: 'base_datos', label: 'Base de datos', max: 300, ph: 'Supabase: nombre (código del proyecto)' },
+  { k: 'cuentas', label: 'Cuentas', max: 400, ph: 'GitHub: … · Vercel: … · Supabase: …' },
+  { k: 'url_produccion', label: 'Dirección web', max: 300, ph: 'https://…' },
+  { k: 'notas', label: 'Notas', max: 1000, ph: '' }
+];
+const ERRORES_PROYECTO = {
+  no_autorizado: 'Solo un administrador puede ver o cambiar los proyectos.',
+  falta_nombre: 'Escribe el nombre del proyecto.',
+  muy_largo: 'Un campo es demasiado largo. Acórtalo.',
+  url_invalida: 'La dirección web debe empezar con https://',
+  parece_secreto: 'Parece una contraseña, clave o conexión. Aquí solo van nombres y enlaces, nunca secretos.',
+  no_existe: 'Ese proyecto ya no existe. Actualiza la página.',
+  demasiadas: 'Demasiados cambios seguidos. Espera un momento.'
+};
+let proyectos = null;
+let proyectosError = '';
+let proyectosCargando = false;
+
+function errorProyecto(codigo, err) {
+  if (codigo && ERRORES_PROYECTO[codigo]) return ERRORES_PROYECTO[codigo];
+  if (err && /could not find the function|schema cache/i.test(err.message || '')) return 'Falta preparar la base de datos de Proyectos.';
+  return err ? errorTexto(err) : 'No se pudo completar la operación.';
+}
+
+async function cargarProyectos() {
+  if (proyectosCargando) return;
+  proyectosCargando = true;
+  proyectosError = '';
+  try {
+    const { data, error } = await sb.rpc('proyectos_listar');
+    if (error) throw error;
+    if (!data?.ok) { proyectosError = errorProyecto(data?.error); proyectos = proyectos || []; }
+    else proyectos = Array.isArray(data.proyectos) ? data.proyectos : [];
+  } catch (err) {
+    proyectosError = errorProyecto('', err);
+    proyectos = proyectos || [];
+  } finally {
+    proyectosCargando = false;
+  }
+  if (vista === 'proyectos') pintarProyectos();
+}
+
+function renderProyectos() {
+  const sec = $('#vista-proyectos');
+  sec.innerHTML = `
+    <h1>Proyectos</h1>
+    <p class="ayuda">Dónde está el código, dónde está publicado y qué base de datos usa cada proyecto, y en qué cuenta. No guardes contraseñas ni claves aquí.</p>
+    <button type="button" id="abrir-proyecto" class="btn-nuevo">+ Nuevo proyecto</button>
+    <div id="lista-proyectos"><p class="vacio">Cargando…</p></div>`;
+  $('#abrir-proyecto').addEventListener('click', () => abrirProyecto(null));
+  if (proyectos === null) cargarProyectos();
+  else pintarProyectos();
+}
+
+function datoProyecto(valor, html) {
+  const s = String(valor ?? '').trim();
+  if (!s) return '<span class="dato-vacio">—</span>';
+  if (/^por confirmar\b/i.test(s)) return `<span class="proy-confirmar">${esc(s)}</span>`;
+  return html || esc(s);
+}
+
+function enlaceSeguro(url) {
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : '';
+  } catch { return ''; }
+}
+
+function htmlValorProyecto(campo, valor) {
+  const s = String(valor ?? '').trim();
+  if (campo === 'url_produccion' && s) {
+    const href = enlaceSeguro(s);
+    if (href) return datoProyecto(s, `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(s)}</a>`);
+  }
+  if (campo === 'notas') return datoProyecto(s, `<span class="proy-notas">${esc(s)}</span>`);
+  return datoProyecto(s);
+}
+
+function pintarProyectos() {
+  const caja = $('#lista-proyectos');
+  if (!caja) return;
+  if (proyectosError) {
+    caja.innerHTML = `<p class="aviso">${esc(proyectosError)}</p>`;
+    return;
+  }
+  const lista = proyectos || [];
+  if (!lista.length) {
+    caja.innerHTML = '<p class="vacio">Todavía no hay proyectos.</p>';
+    return;
+  }
+  caja.innerHTML = `<div class="proy-grid">${lista.map((p) => `
+    <article class="proy-card">
+      <header class="proy-head">
+        <h2>${esc(p.nombre)}</h2>
+        <div class="proy-acciones">
+          <button type="button" class="secundario chico" data-proy-editar="${esc(p.id)}">Editar</button>
+          <button type="button" class="peligro chico" data-proy-borrar="${esc(p.id)}">Eliminar</button>
+        </div>
+      </header>
+      <dl class="proy-datos">
+        ${CAMPOS_PROYECTO.map((c) => `<div><dt>${esc(c.label)}</dt><dd>${htmlValorProyecto(c.k, p[c.k])}</dd></div>`).join('')}
+      </dl>
+    </article>`).join('')}</div>`;
+  caja.querySelectorAll('[data-proy-editar]').forEach((btn) => {
+    btn.addEventListener('click', () => abrirProyecto(btn.getAttribute('data-proy-editar')));
+  });
+  caja.querySelectorAll('[data-proy-borrar]').forEach((btn) => {
+    btn.addEventListener('click', () => borrarProyecto(btn.getAttribute('data-proy-borrar')));
+  });
+}
+
+function abrirProyecto(id) {
+  const p = id ? (proyectos || []).find((x) => x.id === id) : null;
+  const campos = CAMPOS_PROYECTO.map((c) => c.k === 'notas'
+    ? `<label>${esc(c.label)} <textarea name="${c.k}" rows="3" maxlength="${c.max}">${esc(p?.[c.k] || '')}</textarea></label>`
+    : `<label>${esc(c.label)} <input name="${c.k}" type="text" maxlength="${c.max}" placeholder="${esc(c.ph)}" value="${esc(p?.[c.k] || '')}"></label>`
+  ).join('');
+  abrirDialogo({
+    titulo: p ? 'Editar proyecto' : 'Nuevo proyecto',
+    ancho: true,
+    ok: 'Guardar',
+    cuerpo: `<div class="proy-form">
+      <label>Nombre del proyecto <input name="nombre" type="text" maxlength="80" required value="${esc(p?.nombre || '')}"></label>
+      ${campos}
+      <p class="ayuda">Solo nombres, enlaces y cuentas. Nunca contraseñas, claves ni conexiones.</p>
+      <p class="aviso" data-proy-msg role="alert" hidden></p>
+    </div>`,
+    onOk: async () => {
+      const form = $('#form-dialogo');
+      const msg = $('[data-proy-msg]', form);
+      mostrarAviso(msg, '');
+      const val = (n) => (form.elements[n]?.value || '').trim();
+      if (!val('nombre')) { mostrarAviso(msg, ERRORES_PROYECTO.falta_nombre); return false; }
+      const args = { p_id: p ? p.id : null, p_nombre: val('nombre') };
+      for (const c of CAMPOS_PROYECTO) args['p_' + c.k] = val(c.k);
+      try {
+        const { data, error } = await sb.rpc('proyectos_guardar', args);
+        if (error) throw error;
+        if (!data?.ok) { mostrarAviso(msg, errorProyecto(data?.error)); return false; }
+      } catch (err) {
+        mostrarAviso(msg, errorProyecto('', err));
+        return false;
+      }
+      await cargarProyectos();
+      toast(p ? 'Proyecto actualizado.' : 'Proyecto agregado.');
+      return true;
+    }
+  });
+}
+
+async function borrarProyecto(id) {
+  const p = (proyectos || []).find((x) => x.id === id);
+  if (!confirm(`¿Eliminar ${p?.nombre || 'este proyecto'} de la lista?`)) return;
+  try {
+    const { data, error } = await sb.rpc('proyectos_eliminar', { p_id: id });
+    if (error) throw error;
+    if (!data?.ok) { mostrarAviso($('#app-msg'), errorProyecto(data?.error)); return; }
+  } catch (err) {
+    mostrarAviso($('#app-msg'), errorProyecto('', err));
+    return;
+  }
+  await cargarProyectos();
+  toast('Proyecto eliminado.');
+}

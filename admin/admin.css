@@ -1236,3 +1236,83 @@ dialog.ancho { width: min(720px, calc(100vw - 24px)); }
 .grafico-nota { color: var(--muted); margin: 0 0 12px; }
 
 .tabla-wrap .vacio.marco { padding: 16px 18px; margin: 0; }
+
+/* Proyectos: dónde está alojado cada proyecto */
+.proy-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+.proy-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--surface);
+  overflow: hidden;
+}
+.proy-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.proy-head h2 {
+  margin: 0;
+  min-width: 0;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 1.0625rem;
+  letter-spacing: -.02em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.proy-acciones { display: flex; flex: none; gap: 6px; }
+.proy-datos { margin: 0; padding: 6px 16px 12px; display: grid; }
+.proy-datos > div {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--tone);
+}
+.proy-datos > div:last-child { border-bottom: 0; }
+.proy-datos dt {
+  color: var(--muted);
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+  padding-top: 2px;
+}
+.proy-datos dd {
+  margin: 0;
+  min-width: 0;
+  font-size: .9375rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.proy-datos dd a { color: var(--accent); text-decoration: none; }
+.proy-datos dd a:hover { text-decoration: underline; }
+.proy-notas { white-space: pre-line; }
+.proy-confirmar {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fff6e0;
+  color: var(--amber);
+  font-size: .8125rem;
+  font-weight: 600;
+}
+.proy-form { display: grid; gap: 12px; }
+.proy-form label { margin: 0; }
+.proy-form textarea { min-height: 72px; }
+.proy-form .ayuda { margin: 0; font-size: .8125rem; }
+
+@media (max-width: 520px) {
+  .proy-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .proy-datos > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
