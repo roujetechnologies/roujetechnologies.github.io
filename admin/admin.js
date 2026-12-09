@@ -103,11 +103,17 @@ const PLANES = [
 ];
 // Texto público de la landing de NEXORA (app/landing/page.tsx). No inventar otro.
 const DESC_NEXORA = 'Para bodegas, tiendas y minimarkets del Perú. Precio fijo al mes. No cobramos por cada boleta o factura.';
-function planPorId(id) { return PLANES.find((p) => p.id === id) || null; }
-function textoPlan(id) { const p = planPorId(id); return p ? p.nombre : 'Completo'; }
-function appUsaPlanes(appId) { return /nexora/i.test(state.apps.find((a) => a.id === appId)?.nombre || ''); }
-function radiosPlan(nombre, actual, conCompleto) {
-  const ops = PLANES.map((p) => `<label><input type="radio" name="${nombre}" value="${p.id}"${p.id === actual ? ' checked' : ''}> ${esc(p.nombre)} · ${esc(pen(p.precio))} al mes</label>`).join('');
+// NAYKU usa los mismos 3 planes y precios, con sus propios nombres.
+const NOMBRES_NAYKU = { bodega: 'Starter', tienda: 'Pro', supermarket: 'Business' };
+function appEsNayku(appId) { return /nayku/i.test(state.apps.find((a) => a.id === appId)?.nombre || ''); }
+function planPorId(id, appId) {
+  const p = PLANES.find((x) => x.id === id) || null;
+  return p && appId && appEsNayku(appId) ? { ...p, nombre: NOMBRES_NAYKU[p.id] } : p;
+}
+function textoPlan(id, appId) { const p = planPorId(id, appId); return p ? p.nombre : 'Completo'; }
+function appUsaPlanes(appId) { return /nexora|nayku/i.test(state.apps.find((a) => a.id === appId)?.nombre || ''); }
+function radiosPlan(nombre, actual, conCompleto, appId) {
+  const ops = PLANES.map((x) => planPorId(x.id, appId)).map((p) => `<label><input type="radio" name="${nombre}" value="${p.id}"${p.id === actual ? ' checked' : ''}> ${esc(p.nombre)} · ${esc(pen(p.precio))} al mes</label>`).join('');
   const completo = conCompleto ? `<label><input type="radio" name="${nombre}" value=""${!actual ? ' checked' : ''}> Completo, sin plan</label>` : '';
   return `<fieldset><legend>Plan</legend><div class="opciones">${ops}${completo}</div></fieldset>`;
 }
@@ -124,7 +130,7 @@ function mesesDeDuracion(dur) {
 }
 function sugeridoPrecioApp(appId, { planId, duracion } = {}) {
   if (appUsaPlanes(appId)) {
-    const plan = planPorId(planId);
+    const plan = planPorId(planId, appId);
     const meses = mesesDeDuracion(duracion);
     if (!plan) return { monto: null, etiqueta: 'Precio del plan', texto: '', bloquear: true, mostrarApp: true };
     if (meses == null) {
@@ -854,7 +860,7 @@ function abrirFichaCliente(id) {
     const lics = fichasDeCliente(id, app.id);
     const items = lics.length ? lics.map((f) => {
       const plan = appUsaPlanes(f.v.app_id)
-        ? `<p><b>Plan</b><br>${esc(textoPlan(f.lic.plan))}${planPorId(f.lic.plan) ? ` · ${esc(pen(planPorId(f.lic.plan).precio))} al mes` : ''}</p>`
+        ? `<p><b>Plan</b><br>${esc(textoPlan(f.lic.plan, f.v.app_id))}${planPorId(f.lic.plan, f.v.app_id) ? ` · ${esc(pen(planPorId(f.lic.plan, f.v.app_id).precio))} al mes` : ''}</p>`
         : '';
       const renovar = f.lic.estado === 'revocada' ? '' : `<button type="button" class="chico" data-renovar="${esc(f.lic.id)}">Renovar</button>`;
       const suspender = f.lic.estado === 'activa' ? `<button type="button" class="secundario chico" data-suspender="${esc(f.lic.id)}">Suspender</button>` : '';
@@ -1230,7 +1236,7 @@ function renderRegistros() {
       <td data-label="Correo">${esc(r.email)}</td>
       <td data-label="Celular">${celdaOpcional(r.telefono, 'Sin celular')}</td>
       <td data-label="App">${celdaOpcional(apps.get(r.app_id)?.nombre, 'Sin app')}</td>
-      <td data-label="Plan">${r.plan ? `${esc(textoPlan(r.plan))} · ${esc(pen(planPorId(r.plan)?.precio))}` : celdaOpcional('', '—')}</td>
+      <td data-label="Plan">${r.plan ? `${esc(textoPlan(r.plan, r.app_id))} · ${esc(pen(planPorId(r.plan, r.app_id)?.precio))}` : celdaOpcional('', '—')}</td>
       <td data-label="Fecha">${esc(fechaRegistro(r.created_at))}</td>
       <td data-label="Estado">${esc(textoEstadoRegistro(r.estado))}</td>
       <td class="acciones" data-label="">${acciones}</td>
@@ -1277,15 +1283,15 @@ function abrirActivar(id) {
   const hoy = isoHoy();
   const conPlan = appUsaPlanes(r.app_id);
   const montoApp = montoPrecioApp(r.app_id);
-  const planReg = planPorId(r.plan) ? r.plan : 'bodega';
-  const montoInicial = conPlan ? planPorId(planReg).precio : montoApp;
+  const planReg = planPorId(r.plan, r.app_id) ? r.plan : 'bodega';
+  const montoInicial = conPlan ? planPorId(planReg, r.app_id).precio : montoApp;
   const etiqueta = conPlan ? 'Precio del plan' : 'Precio de la app';
   abrirDialogo({
     titulo: 'Activar licencia',
     ok: 'Activar',
     cuerpo: `<p>${esc(nombreRegistro(r))} · ${esc(r.email)}${r.negocio ? `<br>${esc(r.negocio)}` : ''}${r.telefono ? ` · ${esc(r.telefono)}` : ''}</p>
-      ${conPlan && r.plan ? `<p class="ayuda">Plan que eligió: ${esc(textoPlan(r.plan))}. Al activar, su tienda NEXORA se crea sola y su pantalla de pago pasa a la app.</p>` : ''}
-      ${conPlan ? radiosPlan('plan-reg', planReg, false) : ''}
+      ${conPlan && r.plan ? `<p class="ayuda">Plan que eligió: ${esc(textoPlan(r.plan, r.app_id))}. Al activar, ${appEsNayku(r.app_id) ? 'su restaurante NAYKU se crea solo' : 'su tienda NEXORA se crea sola'} y su pantalla de pago pasa a la app.</p>` : ''}
+      ${conPlan ? radiosPlan('plan-reg', planReg, false, r.app_id) : ''}
       <fieldset>
         <legend>Duración</legend>
         <div class="opciones">
@@ -1658,7 +1664,7 @@ function pintarListaLicencias() {
     const revocar = f.lic.estado === 'revocada' ? '' : `<button type="button" class="peligro chico" data-revocar="${esc(f.lic.id)}">Revocar</button>`;
     return `<tr>
       <td data-label="Clave"><span class="mono">${esc(f.lic.clave)}</span> <button type="button" class="secundario chico" data-copiar="${esc(f.lic.clave)}">Copiar</button></td>
-      <td data-label="App">${f.app?.nombre ? esc(f.app.nombre) : celdaOpcional('', 'Sin app')}${appUsaPlanes(f.v.app_id) ? `<br><span class="ayuda">${esc(textoPlan(f.lic.plan))}</span>` : ''}</td>
+      <td data-label="App">${f.app?.nombre ? esc(f.app.nombre) : celdaOpcional('', 'Sin app')}${appUsaPlanes(f.v.app_id) ? `<br><span class="ayuda">${esc(textoPlan(f.lic.plan, f.v.app_id))}</span>` : ''}</td>
       <td data-label="Cliente">${celdaOpcional(f.cli?.nombre, 'Sin cliente')}</td>
       <td data-label="Cuenta">${esc(textoCuenta(f.lic))}</td>
       <td data-label="Modalidad">${esc(textoModalidad(f.v.modalidad))}</td>
@@ -1707,7 +1713,7 @@ function abrirDetalle(id) {
       <p><b>Cuenta</b><br>${esc(textoCuenta(f.lic))}</p>
       ${registrada}
       <p><b>App</b><br>${f.app?.nombre ? esc(f.app.nombre) : '<span class="dato-vacio">Sin app</span>'}</p>
-      ${appUsaPlanes(f.v.app_id) ? `<p><b>Plan</b><br>${esc(textoPlan(f.lic.plan))}${planPorId(f.lic.plan) ? ` · ${esc(pen(planPorId(f.lic.plan).precio))} al mes` : ''}</p>` : ''}
+      ${appUsaPlanes(f.v.app_id) ? `<p><b>Plan</b><br>${esc(textoPlan(f.lic.plan, f.v.app_id))}${planPorId(f.lic.plan, f.v.app_id) ? ` · ${esc(pen(planPorId(f.lic.plan, f.v.app_id).precio))} al mes` : ''}</p>` : ''}
       <p><b>Cliente</b><br>${celdaOpcional(f.cli?.nombre, 'Sin cliente')}</p>
       <p><b>Modalidad</b><br>${esc(textoModalidad(f.v.modalidad))}</p>
       <p><b>Precio</b><br>${esc(pen(f.v.precio))}</p>
@@ -1725,8 +1731,8 @@ function abrirPlan(id) {
     titulo: 'Cambiar plan',
     ok: 'Guardar plan',
     cuerpo: `<p>${esc(f.cli?.nombre || '')} · ${esc(textoCuenta(f.lic))}</p>
-      ${radiosPlan('plan-lic', f.lic.plan || '', true)}
-      <p class="ayuda">No cambia el vencimiento ni el precio cobrado. El cliente ve el cambio al volver a abrir NEXORA.</p>`,
+      ${radiosPlan('plan-lic', f.lic.plan || '', true, f.v.app_id)}
+      <p class="ayuda">No cambia el vencimiento ni el precio cobrado. El cliente ve el cambio al volver a abrir ${appEsNayku(f.v.app_id) ? 'NAYKU' : 'NEXORA'}.</p>`,
     onOk: async () => {
       const plan = document.querySelector('input[name="plan-lic"]:checked')?.value || null;
       const { error } = await sb.from('licencias').update({ plan }).eq('id', id);
@@ -1747,8 +1753,8 @@ function abrirRenovar(id) {
     cuerpo: `<p>${esc(f.lic.clave)} · ${esc(f.cli?.nombre || '')}</p>
       <p><b>Cuenta</b><br>${esc(textoCuenta(f.lic))}</p>
       <label>Nuevo vencimiento <input id="ren-fecha" type="date" required value="${esc(sugerida)}"></label>
-      ${planPorId(f.lic.plan) ? `<p class="ayuda">Plan ${esc(textoPlan(f.lic.plan))} · ${esc(pen(planPorId(f.lic.plan).precio))} al mes</p>` : ''}
-      <label>Monto (S/) <input id="ren-monto" type="number" min="0" step="0.01" required value="${planPorId(f.lic.plan) ? planPorId(f.lic.plan).precio.toFixed(2) : '0'}"></label>`,
+      ${planPorId(f.lic.plan, f.v.app_id) ? `<p class="ayuda">Plan ${esc(textoPlan(f.lic.plan, f.v.app_id))} · ${esc(pen(planPorId(f.lic.plan, f.v.app_id).precio))} al mes</p>` : ''}
+      <label>Monto (S/) <input id="ren-monto" type="number" min="0" step="0.01" required value="${planPorId(f.lic.plan, f.v.app_id) ? planPorId(f.lic.plan, f.v.app_id).precio.toFixed(2) : '0'}"></label>`,
     ok: 'Renovar',
     onOk: async () => {
       const fecha = $('#ren-fecha').value;
