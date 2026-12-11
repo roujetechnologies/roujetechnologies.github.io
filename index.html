@@ -5,169 +5,246 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rouje Technologies® · Herramientas para superarte</title>
 <meta name="description" content="Rouje Technologies® crea PROCESA, NEXORA, CortoStudio, Mis Finanzas y ShortMaker: apps en español para la producción de alimentos, negocios y creadores.">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/InterDisplay-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css?v=deck9">
+<link rel="preload" href="assets/img/nexora-cxc.webp?v=3" as="image">
+<link rel="stylesheet" href="assets/site.css?v=cine1">
 </head>
-<body>
+<body class="home">
 <a class="skip" href="#main">Saltar al contenido</a>
-<header class="bar"><div class="bar-in">
-  <a class="mark" href="#inicio" aria-label="Rouje Technologies®, inicio"><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#2b5cff"/><path d="M34 78V24h20a14 14 0 0 1 0 28H34M52 52l16 26" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Rouje</b> Technologies®</span></a>
-  <nav aria-label="Principal"><a href="#apps">Apps</a><a class="wide" href="#mision">Misión</a><a class="wide" href="#instituciones">Instituciones</a><a href="#contacto">Contacto</a></nav>
-</div></header>
+<header class="bar">
+  <div class="bar-in">
+    <a class="mark" href="#inicio" aria-label="Rouje Technologies®, inicio"><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#2b5cff"/><path d="M34 78V24h20a14 14 0 0 1 0 28H34M52 52l16 26" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Rouje</b> Technologies®</span></a>
+    <input class="nav-toggle" id="nav-toggle" type="checkbox" aria-controls="nav" aria-label="Menú">
+    <div class="bar-end">
+      <a class="pill" href="#contacto">Contacto</a>
+      <label class="menu" for="nav-toggle"><span class="sr">Menú</span><span class="burger" aria-hidden="true"></span></label>
+    </div>
+    <nav id="nav" aria-label="Principal">
+      <a href="#apps">Apps</a>
+      <a href="#instituciones">Instituciones</a>
+      <a href="#mision">Misión</a>
+      <a href="#contacto">Contacto</a>
+    </nav>
+  </div>
+</header>
 <main id="main">
-<section class="hero" id="inicio" aria-labelledby="hero-t">
-  <h1 id="hero-t">Herramientas para superarte<span class="dot">.</span></h1>
-  <p class="lead">PROCESA, NEXORA, CortoStudio, Mis Finanzas y ShortMaker: apps en español para llevar tu planta, tu negocio y tus ideas un paso más allá.</p>
-  <p class="cta"><a class="btn" href="#apps">Ver las apps</a><a class="more" href="#contacto">Escríbenos</a></p>
-  <div class="stage deck"><figure class="phone"><img src="assets/img/misfinanzas-negocio.webp" width="540" height="1169" alt="Mis Finanzas: caja del día de un negocio de producción de alimentos"></figure><figure class="phone"><img src="assets/img/nexora-cxc.webp?v=3" width="540" height="1169" alt="NEXORA: panel con cuentas por cobrar, caja e ingresos"></figure><figure class="phone"><img src="assets/img/procesa-diagrama.webp" width="540" height="1169" alt="PROCESA: diagrama de flujo HACCP de una mermelada"></figure><figure class="phone"><img src="assets/img/corto-inicio.webp" width="540" height="1169" alt="CortoStudio: editar un cortometraje"></figure><figure class="phone"><img src="assets/img/misfinanzas-inicio.webp" width="540" height="1169" alt="Mis Finanzas: inicio"></figure><figure class="phone"><img src="assets/img/procesa-inicio.webp" width="540" height="1169" alt="PROCESA: categorías de recetas"></figure></div>
-</section>
-<section class="trio" id="apps" aria-labelledby="apps-t">
-  <h2 id="apps-t" class="sr">Las apps</h2>
-  <ul>
-    <li><a href="#procesa"><img src="assets/img/icon-procesa.png" width="192" height="192" alt="" loading="lazy"><b>PROCESA</b><span>Plantas de alimentos</span></a></li>
-    <li><a href="#nexora"><img src="assets/img/icon-nexora.png" width="192" height="192" alt="" loading="lazy"><b>NEXORA</b><span>Negocios y MYPES</span></a></li>
-    <li><a href="#cortostudio"><img src="assets/img/icon-corto.png" width="192" height="192" alt="" loading="lazy"><b>CortoStudio</b><span>Creadores de video</span></a></li>
-    <li><a href="#misfinanzas"><img src="assets/img/icon-misfinanzas.png?v=2" width="192" height="192" alt="" loading="lazy"><b>Mis Finanzas</b><span>Producción de alimentos, lotes y vendedores</span></a></li>
-    <li><a href="#shortmaker"><img src="assets/img/icon-shortmaker.png" width="192" height="192" alt="" loading="lazy"><b>ShortMaker</b><span>De una partida larga a varios Shorts, en tu PC.</span></a></li>
-  </ul>
-</section>
-<section class="app tone" id="procesa" aria-labelledby="procesa-t">
-  <div class="app-head">
-    <img src="assets/img/icon-procesa.png" width="192" height="192" alt="" loading="lazy">
-    <h2 id="procesa-t">PROCESA</h2>
-    <p class="line">Ingeniería agroindustrial en tu bolsillo.</p>
-    <p class="desc">Recetas, cálculos y registros de planta en una sola app, pensada para plantas procesadoras, MYPES y estudiantes de ingeniería.</p>
-    <p class="meta">App para Android · Funciona sin internet</p>
-  </div>
-  <div class="show">
-    <div class="shot"><figure class="phone "><img src="assets/img/procesa-inicio.webp" width="540" height="1169" alt="PROCESA: categorías de recetas, como potabilización de agua, conservas, encurtidos y lácteos" loading="lazy"></figure></div>
-    <div class="list">
-      <ul class="feats" aria-label="Funciones de PROCESA: toca una marcada para ver su pantalla"><li><button type="button" class="feat" data-shot="assets/img/procesa-inicio.webp" data-alt="PROCESA: categorías de recetas, como potabilización de agua, conservas, encurtidos y lácteos" aria-pressed="true">Recetas con fuentes peruanas y escalado por lote</button></li><li><button type="button" class="feat" data-shot="assets/img/procesa-agua.webp" data-alt="PROCESA: cálculo de potabilización de agua" aria-pressed="false">Potabilización de agua: cloración, jarras y filtros</button></li><li><button type="button" class="feat" data-shot="assets/img/procesa-diagrama.webp" data-alt="PROCESA: diagrama de flujo HACCP con puntos críticos de control" aria-pressed="false">Diagramas de flujo HACCP automáticos con PCC</button></li><li><button type="button" class="feat" data-shot="assets/img/procesa-control.webp" data-alt="PROCESA: control diario BPM con 94 % de cumplimiento" aria-pressed="false">Mi planta: controles diarios BPM con % de cumplimiento</button></li><li><button type="button" class="feat" data-shot="assets/img/procesa-lotes.webp" data-alt="PROCESA: lotes de producción registrados" aria-pressed="false">Lotes con código QR, PDF y Excel</button></li><li><span class="feat-plain">Costeo por lote con envases y precio sugerido</span></li><li><button type="button" class="feat" data-shot="assets/img/procesa-drive.webp" data-alt="PROCESA: pantalla de respaldo en Google Drive" aria-pressed="false">Respaldo en Google Drive</button></li><li><span class="feat-plain">Sin cuentas y sin anuncios</span></li></ul>
-      <p class="note">Las capturas muestran datos de ejemplo. <a href="privacidad-procesa.html">Política de privacidad de PROCESA</a></p>
+  <section class="hero" id="inicio" aria-labelledby="hero-t">
+    <h1 id="hero-t">Herramientas para superarte.</h1>
+    <p class="sub">Para tu planta, tu negocio y tus ideas.</p>
+    <p class="cta"><a class="pill" href="#apps">Explorar apps</a><a class="more" href="#instituciones">Para instituciones <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M4.2 2.2 8 6 4.2 9.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
+    <div class="vitrine" role="group" aria-label="Capturas de NEXORA, PROCESA y Mis Finanzas">
+      <figure class="phone lead"><img src="assets/img/nexora-cxc.webp?v=3" width="540" height="1169" alt="NEXORA: panel con cuentas por cobrar, caja e ingresos" fetchpriority="high"></figure>
+      <figure class="phone side l"><img src="assets/img/procesa-inicio.webp" width="540" height="1169" alt="PROCESA: categorías de recetas, como potabilización de agua, conservas, encurtidos y lácteos"></figure>
+      <figure class="phone side r"><img src="assets/img/misfinanzas-negocio.webp" width="540" height="1169" alt="Mis Finanzas: caja del día de un negocio con vendido, gastado y ganancia"></figure>
     </div>
-  </div>
-</section>
-<section class="app " id="nexora" aria-labelledby="nexora-t">
-  <div class="app-head">
-    <img src="assets/img/icon-nexora.png" width="192" height="192" alt="" loading="lazy">
-    <h2 id="nexora-t">NEXORA</h2>
-    <p class="line">Gestión comercial para tu negocio.</p>
-    <p class="desc">Cotiza, factura, despacha y cobra desde el celular, con documentos en PDF listos para compartir.</p>
-    <p class="meta">App para Android</p>
-  </div>
-  <div class="show rev">
-    <div class="shot"><figure class="phone "><img src="assets/img/nexora-cxc.webp?v=3" width="540" height="1169" alt="NEXORA: panel con cuentas por cobrar, caja e ingresos" loading="lazy"></figure></div>
-    <div class="list">
-      <ul class="feats" aria-label="Funciones de NEXORA: toca una marcada para ver su pantalla"><li><button type="button" class="feat" data-shot="assets/img/nexora-cotizacion.webp?v=6" data-alt="NEXORA: lista de cotizaciones" aria-pressed="true">Cotizaciones en PDF</button></li><li><span class="feat-plain">Facturas y boletas, con facturación electrónica SUNAT</span></li><li><button type="button" class="feat" data-shot="assets/img/nexora-guia.webp?v=6" data-alt="NEXORA: guía de remisión" aria-pressed="false">Guías de remisión</button></li><li><span class="feat-plain">Inventario con kardex</span></li><li><button type="button" class="feat" data-shot="assets/img/nexora-saldos.webp?v=6" data-alt="NEXORA: caja y saldos por cuenta bancaria" aria-pressed="false">Caja y cuentas bancarias</button></li><li><span class="feat-plain">Pagos recibidos por Yape y Plin</span></li><li><span class="feat-plain">Reportes mensuales en PDF y Excel, e impresión Bluetooth</span></li></ul>
-      <p class="note">Las capturas muestran datos de ejemplo. <a href="privacidad-nexora.html">Política de privacidad de NEXORA</a></p>
-    </div>
-  </div>
-</section>
-<section class="app tone" id="cortostudio" aria-labelledby="cortostudio-t">
-  <div class="app-head">
-    <img src="assets/img/icon-corto.png" width="192" height="192" alt="" loading="lazy">
-    <h2 id="cortostudio-t">CortoStudio</h2>
-    <p class="line">Crea cortometrajes con IA.</p>
-    <p class="desc">De la idea al cortometraje terminado, paso a paso y desde el teléfono. Tú eliges el proveedor de IA y usas tus propias claves.</p>
-    <p class="meta">App para Android · Sin cuentas, sin anuncios</p>
-  </div>
-  <div class="show">
-    <div class="shot"><figure class="phone "><img src="assets/img/corto-inicio.webp" width="540" height="1169" alt="CortoStudio: editar un cortometraje, con título, género y estilo visual" loading="lazy"></figure></div>
-    <div class="list">
-      <ul class="feats" aria-label="Funciones de CortoStudio: toca una marcada para ver su pantalla"><li><button type="button" class="feat" data-shot="assets/img/corto-historia.webp" data-alt="CortoStudio: editor de la historia de un cortometraje" aria-pressed="false">Historia, sinopsis y escenas</button></li><li><button type="button" class="feat" data-shot="assets/img/corto-personajes.webp" data-alt="CortoStudio: lista de personajes" aria-pressed="false">Personajes con identidad constante</button></li><li><span class="feat-plain">Guion con acción y diálogos</span></li><li><span class="feat-plain">Narración con voces de IA o del teléfono</span></li><li><button type="button" class="feat" data-shot="assets/img/corto-storyboard.webp" data-alt="CortoStudio: storyboard con tomas numeradas" aria-pressed="false">Storyboard por tomas</button></li><li><span class="feat-plain">Video animado con audio sincronizado</span></li><li><span class="feat-plain">Asistente que hace cambios por chat</span></li><li><span class="feat-plain">Sin cuentas, sin anuncios y sin analíticas</span></li></ul>
-      <p class="note"><a href="privacidad-cortostudio.html">Política de privacidad de CortoStudio</a></p>
-    </div>
-  </div>
-</section>
-<section class="app " id="misfinanzas" aria-labelledby="misfinanzas-t">
-  <div class="app-head">
-    <img src="assets/img/icon-misfinanzas.png?v=2" width="192" height="192" alt="" loading="lazy">
-    <h2 id="misfinanzas-t">Mis Finanzas</h2>
-    <p class="line">Tu producción de alimentos, lote por lote.</p>
-    <p class="desc">Para plantas y emprendimientos de alimentos: registra cada lote de producción, calcula el costo de tu receta y controla lo que venden tus vendedores, socios y afiliados, todo sincronizado en la nube.</p>
-    <p class="meta">App para Android</p>
-  </div>
-  <div class="show">
-    <div class="shot"><figure class="phone "><img src="assets/img/misfinanzas-negocio.webp" width="540" height="1169" alt="Mis Finanzas: caja del día de un negocio con vendido, gastado y ganancia" loading="lazy"></figure></div>
-    <div class="list">
-      <ul class="feats" aria-label="Funciones de Mis Finanzas: toca una marcada para ver su pantalla"><li><button type="button" class="feat" data-shot="assets/img/misfinanzas-negocio.webp" data-alt="Mis Finanzas: caja del día de un negocio con vendido, gastado y ganancia" aria-pressed="true">Ventas del día por negocio y vendedor</button></li><li><button type="button" class="feat" data-shot="assets/img/misfinanzas-movimiento.webp" data-alt="Mis Finanzas: formulario Nuevo movimiento con productos, monto y fecha" aria-pressed="false">Registra ventas y gastos con productos y fecha</button></li><li><span class="feat-plain">Lotes de producción: cuánto produjiste y cuándo</span></li><li><span class="feat-plain">Costos de receta e insumos por lote</span></li><li><span class="feat-plain">Productos, pedidos y clientes</span></li><li><button type="button" class="feat" data-shot="assets/img/misfinanzas-inicio.webp" data-alt="Mis Finanzas: inicio con la ganancia del día, ingresos, gastos y accesos rápidos" aria-pressed="false">Varias plantas o negocios en una sola app</button></li><li><button type="button" class="feat" data-shot="assets/img/misfinanzas-acceso.webp" data-alt="Mis Finanzas: pantalla de acceso «¡Hola de nuevo!» con correo y PIN" aria-pressed="false">Vendedores, socios y afiliados con correo y PIN</button></li><li><span class="feat-plain">Sincronización opcional en la nube entre teléfonos</span></li><li><span class="feat-plain">Sin anuncios y sin rastreo</span></li></ul>
-      <p class="note">Las capturas muestran datos de ejemplo. <a href="privacidad-misfinanzas.html">Política de privacidad de Mis Finanzas</a></p>
-    </div>
-  </div>
-</section>
+  </section>
 
-<section class="app tone" id="shortmaker" aria-labelledby="shortmaker-t">
-  <div class="app-head">
-    <img src="assets/img/icon-shortmaker.png" width="192" height="192" alt="" loading="lazy">
-    <h2 id="shortmaker-t">ShortMaker</h2>
-    <p class="line">De una partida larga a varios Shorts, en tu PC.</p>
-    <p class="desc">Elige un video largo. ShortMaker busca los momentos, lo recorta en vertical siguiendo la acción y te deja los Shorts listos, con el sonido del juego. Si quieres, conectas la IA que desees, con tus propias claves, o agregas tu propio audio o música. Todo se hace en tu computadora.</p>
-    <p class="meta">App para Windows · En prueba · Una app de Rouje Technologies®</p>
-  </div>
-  <div class="show pc">
-    <div class="shot">
-      <figure class="desk"><img src="assets/img/shortmaker-crear.webp" width="1440" height="900" alt="ShortMaker: pantalla para soltar una partida y crear Shorts en el PC" loading="lazy"></figure>
+  <section class="dock-wrap" id="apps" aria-labelledby="apps-t">
+    <h2 id="apps-t" class="sr">Las apps</h2>
+    <nav class="dock" aria-label="Acceso rápido a las apps">
+      <a href="#procesa"><img src="assets/img/icon-procesa.png" width="192" height="192" alt=""><span>PROCESA</span></a>
+      <a href="#nexora"><img src="assets/img/icon-nexora.png" width="192" height="192" alt=""><span>NEXORA</span></a>
+      <a href="#cortostudio"><img src="assets/img/icon-corto.png" width="192" height="192" alt=""><span>CortoStudio</span></a>
+      <a href="#misfinanzas"><img src="assets/img/icon-misfinanzas.png?v=2" width="192" height="192" alt=""><span>Mis Finanzas</span></a>
+      <a href="#shortmaker"><img src="assets/img/icon-shortmaker.png" width="192" height="192" alt=""><span>ShortMaker</span></a>
+    </nav>
+  </section>
+
+  <div class="showcase">
+    <section class="bento wide" id="procesa" tabindex="-1" aria-labelledby="procesa-t">
+      <div class="copy">
+        <img class="app-mark" src="assets/img/icon-procesa.png" width="192" height="192" alt="" loading="lazy">
+        <h2 id="procesa-t">PROCESA</h2>
+        <p class="line">Ingeniería agroindustrial en tu bolsillo.</p>
+        <p class="desc">Recetas, cálculos y registros de planta en una sola app, pensada para plantas procesadoras, MYPES y estudiantes de ingeniería.</p>
+        <p class="meta">App para Android · Funciona sin internet</p>
+        <div class="show">
+          <ul class="feats" aria-label="Funciones de PROCESA: toca una marcada para ver su pantalla">
+            <li><button type="button" class="feat" data-shot="assets/img/procesa-inicio.webp" data-alt="PROCESA: categorías de recetas, como potabilización de agua, conservas, encurtidos y lácteos" aria-pressed="true">Recetas con fuentes peruanas y escalado por lote</button></li>
+            <li><button type="button" class="feat" data-shot="assets/img/procesa-agua.webp" data-alt="PROCESA: cálculo de potabilización de agua" aria-pressed="false">Potabilización de agua: cloración, jarras y filtros</button></li>
+            <li><button type="button" class="feat" data-shot="assets/img/procesa-diagrama.webp" data-alt="PROCESA: diagrama de flujo HACCP con puntos críticos de control" aria-pressed="false">Diagramas de flujo HACCP automáticos con PCC</button></li>
+            <li><button type="button" class="feat" data-shot="assets/img/procesa-control.webp" data-alt="PROCESA: control diario BPM con 94 % de cumplimiento" aria-pressed="false">Mi planta: controles diarios BPM con % de cumplimiento</button></li>
+            <li><button type="button" class="feat" data-shot="assets/img/procesa-lotes.webp" data-alt="PROCESA: lotes de producción registrados" aria-pressed="false">Lotes con código QR, PDF y Excel</button></li>
+            <li><span class="feat-plain">Costeo por lote con envases y precio sugerido</span></li>
+            <li><button type="button" class="feat" data-shot="assets/img/procesa-drive.webp" data-alt="PROCESA: pantalla de respaldo en Google Drive" aria-pressed="false">Respaldo en Google Drive</button></li>
+            <li><span class="feat-plain">Sin cuentas y sin anuncios</span></li>
+          </ul>
+          <p class="note">Las capturas muestran datos de ejemplo. <a href="privacidad-procesa.html">Política de privacidad de PROCESA</a></p>
+        </div>
+      </div>
+      <div class="stage-phone">
+        <figure class="phone"><img src="assets/img/procesa-inicio.webp" width="540" height="1169" alt="PROCESA: categorías de recetas, como potabilización de agua, conservas, encurtidos y lácteos" loading="lazy"></figure>
+      </div>
+    </section>
+
+    <section class="bento wide flip" id="nexora" tabindex="-1" aria-labelledby="nexora-t">
+      <div class="copy">
+        <img class="app-mark" src="assets/img/icon-nexora.png" width="192" height="192" alt="" loading="lazy">
+        <h2 id="nexora-t">NEXORA</h2>
+        <p class="line">Gestión comercial para tu negocio.</p>
+        <p class="desc">Cotiza, factura, despacha y cobra desde el navegador, con documentos en PDF listos para compartir.</p>
+        <p class="meta">App web · úsala en celular, tablet o PC sin instalar nada</p>
+        <p class="open"><a class="pill" href="https://nexora-roujetechnologies.vercel.app" target="_blank" rel="noopener noreferrer">Abrir NEXORA<span class="sr">, se abre en una pestaña nueva</span></a></p>
+        <div class="show">
+          <ul class="feats" aria-label="Funciones de NEXORA: toca una marcada para ver su pantalla">
+            <li><button type="button" class="feat" data-shot="assets/img/nexora-cotizacion.webp?v=6" data-alt="NEXORA: lista de cotizaciones" aria-pressed="true">Cotizaciones en PDF</button></li>
+            <li><span class="feat-plain">Facturas y boletas, con facturación electrónica SUNAT</span></li>
+            <li><button type="button" class="feat" data-shot="assets/img/nexora-guia.webp?v=6" data-alt="NEXORA: guía de remisión" aria-pressed="false">Guías de remisión</button></li>
+            <li><span class="feat-plain">Inventario con kardex</span></li>
+            <li><button type="button" class="feat" data-shot="assets/img/nexora-saldos.webp?v=6" data-alt="NEXORA: caja y saldos por cuenta bancaria" aria-pressed="false">Caja y cuentas bancarias</button></li>
+            <li><span class="feat-plain">Pagos recibidos por Yape y Plin</span></li>
+            <li><span class="feat-plain">Reportes mensuales en PDF y Excel, e impresión Bluetooth</span></li>
+          </ul>
+          <p class="note">Las capturas muestran datos de ejemplo. <a href="privacidad-nexora.html">Política de privacidad de NEXORA</a></p>
+        </div>
+      </div>
+      <div class="stage-phone">
+        <figure class="phone"><img src="assets/img/nexora-cotizacion.webp?v=6" width="540" height="1169" alt="NEXORA: lista de cotizaciones" loading="lazy"></figure>
+      </div>
+    </section>
+
+    <div class="pair">
+      <section class="bento half" id="cortostudio" tabindex="-1" aria-labelledby="cortostudio-t">
+        <div class="copy">
+          <img class="app-mark" src="assets/img/icon-corto.png" width="192" height="192" alt="" loading="lazy">
+          <h2 id="cortostudio-t">CortoStudio</h2>
+          <p class="line">Crea cortometrajes con IA.</p>
+          <p class="desc">De la idea al cortometraje terminado, paso a paso y desde el teléfono. Tú eliges el proveedor de IA y usas tus propias claves.</p>
+          <p class="meta">App para Android · Sin cuentas, sin anuncios</p>
+        </div>
+        <div class="half-body">
+          <div class="stage-phone">
+            <figure class="phone"><img src="assets/img/corto-inicio.webp" width="540" height="1169" alt="CortoStudio: editar un cortometraje, con título, género y estilo visual" loading="lazy"></figure>
+          </div>
+          <div class="show">
+            <ul class="feats" aria-label="Funciones de CortoStudio: toca una marcada para ver su pantalla">
+              <li><button type="button" class="feat" data-shot="assets/img/corto-historia.webp" data-alt="CortoStudio: editor de la historia de un cortometraje" aria-pressed="false">Historia, sinopsis y escenas</button></li>
+              <li><button type="button" class="feat" data-shot="assets/img/corto-personajes.webp" data-alt="CortoStudio: lista de personajes" aria-pressed="false">Personajes con identidad constante</button></li>
+              <li><span class="feat-plain">Guion con acción y diálogos</span></li>
+              <li><span class="feat-plain">Narración con voces de IA o del teléfono</span></li>
+              <li><button type="button" class="feat" data-shot="assets/img/corto-storyboard.webp" data-alt="CortoStudio: storyboard con tomas numeradas" aria-pressed="false">Storyboard por tomas</button></li>
+              <li><span class="feat-plain">Video animado con audio sincronizado</span></li>
+              <li><span class="feat-plain">Asistente que hace cambios por chat</span></li>
+              <li><span class="feat-plain">Sin cuentas, sin anuncios y sin analíticas</span></li>
+            </ul>
+            <p class="note"><a href="privacidad-cortostudio.html">Política de privacidad de CortoStudio</a></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="bento half" id="misfinanzas" tabindex="-1" aria-labelledby="misfinanzas-t">
+        <div class="copy">
+          <img class="app-mark" src="assets/img/icon-misfinanzas.png?v=2" width="192" height="192" alt="" loading="lazy">
+          <h2 id="misfinanzas-t">Mis Finanzas</h2>
+          <p class="line">Tu producción de alimentos, lote por lote.</p>
+          <p class="desc">Para plantas y emprendimientos de alimentos: registra cada lote de producción, calcula el costo de tu receta y controla lo que venden tus vendedores, socios y afiliados, todo sincronizado en la nube.</p>
+          <p class="meta">App para Android</p>
+        </div>
+        <div class="half-body">
+          <div class="stage-phone">
+            <figure class="phone"><img src="assets/img/misfinanzas-negocio.webp" width="540" height="1169" alt="Mis Finanzas: caja del día de un negocio con vendido, gastado y ganancia" loading="lazy"></figure>
+          </div>
+          <div class="show">
+            <ul class="feats" aria-label="Funciones de Mis Finanzas: toca una marcada para ver su pantalla">
+              <li><button type="button" class="feat" data-shot="assets/img/misfinanzas-negocio.webp" data-alt="Mis Finanzas: caja del día de un negocio con vendido, gastado y ganancia" aria-pressed="true">Ventas del día por negocio y vendedor</button></li>
+              <li><button type="button" class="feat" data-shot="assets/img/misfinanzas-movimiento.webp" data-alt="Mis Finanzas: formulario Nuevo movimiento con productos, monto y fecha" aria-pressed="false">Registra ventas y gastos con productos y fecha</button></li>
+              <li><span class="feat-plain">Lotes de producción: cuánto produjiste y cuándo</span></li>
+              <li><span class="feat-plain">Costos de receta e insumos por lote</span></li>
+              <li><span class="feat-plain">Productos, pedidos y clientes</span></li>
+              <li><button type="button" class="feat" data-shot="assets/img/misfinanzas-inicio.webp" data-alt="Mis Finanzas: inicio con la ganancia del día, ingresos, gastos y accesos rápidos" aria-pressed="false">Varias plantas o negocios en una sola app</button></li>
+              <li><button type="button" class="feat" data-shot="assets/img/misfinanzas-acceso.webp" data-alt="Mis Finanzas: pantalla de acceso «¡Hola de nuevo!» con correo y PIN" aria-pressed="false">Vendedores, socios y afiliados con correo y PIN</button></li>
+              <li><span class="feat-plain">Sincronización opcional en la nube entre teléfonos</span></li>
+              <li><span class="feat-plain">Sin anuncios y sin rastreo</span></li>
+            </ul>
+            <p class="note">Las capturas muestran datos de ejemplo. <a href="privacidad-misfinanzas.html">Política de privacidad de Mis Finanzas</a></p>
+          </div>
+        </div>
+      </section>
     </div>
-    <div class="list">
-      <ul class="feats" aria-label="Funciones de ShortMaker">
-        <li><span class="feat-plain">Encuentra los momentos de un video largo o una partida</span></li>
-        <li><span class="feat-plain">Arma Shorts verticales de cerca de 2 minutos, en tu computadora</span></li>
-        <li><span class="feat-plain">La cámara sigue el vehículo o la acción</span></li>
-        <li><span class="feat-plain">Añade narración, tu propio audio o música, si quieres</span></li>
-        <li><span class="feat-plain">Subtítulos en español, opcionales</span></li>
-        <li><span class="feat-plain">Título, descripción y hashtags listos para copiar</span></li>
-        <li><span class="feat-plain">Conecta la IA que quieras, con tus propias claves. Es opcional.</span></li>
-        <li><span class="feat-plain">App en español, inglés o portugués</span></li>
-        <li><span class="feat-plain">El video no sale de tu computadora</span></li>
+
+    <section class="bento wide pc" id="shortmaker" tabindex="-1" aria-labelledby="shortmaker-t">
+      <div class="copy">
+        <img class="app-mark" src="assets/img/icon-shortmaker.png" width="192" height="192" alt="" loading="lazy">
+        <h2 id="shortmaker-t">ShortMaker</h2>
+        <p class="line">De una partida larga a varios Shorts, en tu PC.</p>
+        <p class="desc">Elige un video largo. ShortMaker busca los momentos, lo recorta en vertical siguiendo la acción y te deja los Shorts listos, con el sonido del juego. Si quieres, conectas la IA que desees, con tus propias claves, o agregas tu propio audio o música. Todo se hace en tu computadora.</p>
+        <p class="meta">App para Windows · En prueba · Una app de Rouje Technologies®</p>
+        <div class="show">
+          <ul class="feats" aria-label="Funciones de ShortMaker">
+            <li><span class="feat-plain">Encuentra los momentos de un video largo o una partida</span></li>
+            <li><span class="feat-plain">Arma Shorts verticales de cerca de 2 minutos, en tu computadora</span></li>
+            <li><span class="feat-plain">La cámara sigue el vehículo o la acción</span></li>
+            <li><span class="feat-plain">Añade narración, tu propio audio o música, si quieres</span></li>
+            <li><span class="feat-plain">Subtítulos en español, opcionales</span></li>
+            <li><span class="feat-plain">Título, descripción y hashtags listos para copiar</span></li>
+            <li><span class="feat-plain">Conecta la IA que quieras, con tus propias claves. Es opcional.</span></li>
+            <li><span class="feat-plain">App en español, inglés o portugués</span></li>
+            <li><span class="feat-plain">El video no sale de tu computadora</span></li>
+          </ul>
+          <p class="note">Captura real de la app. <a href="privacidad-shortmaker.html">Política de privacidad de ShortMaker</a></p>
+        </div>
+      </div>
+      <div class="stage-desk">
+        <figure class="desk">
+          <div class="desk-top" aria-hidden="true"><i></i><i></i><i></i></div>
+          <img src="assets/img/shortmaker-crear.webp" width="1440" height="900" alt="ShortMaker: pantalla para soltar una partida y crear Shorts en el PC" loading="lazy">
+        </figure>
+      </div>
+    </section>
+  </div>
+
+  <div class="story">
+    <section class="bento mission" id="mision" tabindex="-1" aria-labelledby="mision-t">
+      <h2 id="mision-t">Nuestra misión</h2>
+      <p class="statement">Convertimos el conocimiento técnico y las normas locales en apps simples, que funcionan en el teléfono que ya tienes.</p>
+      <ul class="pillars">
+        <li><h3>Plantas de alimentos</h3><p>Cálculos de proceso, controles BPM y trazabilidad al pie de la línea.</p></li>
+        <li><h3>MYPES</h3><p>Ventas, documentos y cobranza sin software caro.</p></li>
+        <li><h3>Universidades</h3><p>Enseñar procesos agroindustriales con normativa peruana.</p></li>
       </ul>
-      <p class="note">Captura real de la app. <a href="privacidad-shortmaker.html">Política de privacidad de ShortMaker</a></p>
+      <p class="sign">El equipo de Rouje Technologies®</p>
+    </section>
+    <div class="story-pair">
+      <section class="bento" id="instituciones" tabindex="-1" aria-labelledby="inst-t">
+        <h2 id="inst-t">¿Universidad, instituto o planta?</h2>
+        <p class="lead">Ofrecemos licencias y adaptamos nuestras apps a tu institución.</p>
+        <ul class="uses"><li>Cursos y laboratorios</li><li>Equipos de calidad y producción</li><li>Programas de apoyo a MYPES y emprendedores</li></ul>
+        <p class="cta"><a class="pill" href="mailto:roujetechnologies@gmail.com?subject=Rouje%20Technologies%20-%20Instituciones">Escríbenos</a></p>
+      </section>
+      <section class="bento" id="contacto" tabindex="-1" aria-labelledby="contact-t">
+        <h2 id="contact-t">Contacto</h2>
+        <p class="lead">¿Una consulta, una idea o una alianza? Cuéntanos aquí.</p>
+        <form class="composer" action="mailto:roujetechnologies@gmail.com" method="get" enctype="text/plain">
+          <label class="sr" for="msg">Tu mensaje</label>
+          <textarea id="msg" name="body" rows="4" placeholder="Escribe tu mensaje" required></textarea>
+          <input type="hidden" name="subject" value="Contacto desde la web de Rouje Technologies">
+          <button class="pill" type="submit">Enviar por correo</button>
+        </form>
+        <p class="hint">Se abre tu app de correo con el mensaje listo para enviar.</p>
+        <dl class="facts">
+          <div><dt>Correo</dt><dd><a href="mailto:roujetechnologies@gmail.com">roujetechnologies@gmail.com</a></dd></div>
+          <div><dt>País</dt><dd>Perú</dd></div>
+          <div><dt>Plataforma</dt><dd>Android y Windows</dd></div>
+        </dl>
+      </section>
     </div>
   </div>
-</section>
-<section class="mision" id="mision" aria-labelledby="mision-t">
-  <h2 id="mision-t">Nuestra misión</h2>
-  <p class="statement">Convertimos el conocimiento técnico y las normas locales en apps simples, que funcionan en el teléfono que ya tienes.</p>
-  <ul class="pillars">
-    <li><h3>Plantas de alimentos</h3><p>Cálculos de proceso, controles BPM y trazabilidad al pie de la línea.</p></li>
-    <li><h3>MYPES</h3><p>Ventas, documentos y cobranza sin software caro.</p></li>
-    <li><h3>Universidades</h3><p>Enseñar procesos agroindustriales con normativa peruana.</p></li>
-  </ul>
-  <p class="sign">El equipo de Rouje Technologies®</p>
-</section>
-<section class="inst tone" id="instituciones" aria-labelledby="inst-t">
-  <h2 id="inst-t">¿Universidad, instituto o planta?</h2>
-  <p class="lead">Ofrecemos licencias y adaptamos nuestras apps a tu institución.</p>
-  <ul class="uses"><li>Cursos y laboratorios</li><li>Equipos de calidad y producción</li><li>Programas de apoyo a MYPES y emprendedores</li></ul>
-  <p class="cta"><a class="btn" href="mailto:roujetechnologies@gmail.com?subject=Rouje%20Technologies%20-%20Instituciones">Escríbenos</a></p>
-</section>
-<section class="contact" id="contacto" aria-labelledby="contact-t">
-  <h2 id="contact-t">Contacto</h2>
-  <p class="lead">¿Una consulta, una idea o una alianza? Cuéntanos aquí.</p>
-  <form class="composer" action="mailto:roujetechnologies@gmail.com" method="get" enctype="text/plain">
-    <label class="sr" for="msg">Tu mensaje</label>
-    <textarea id="msg" name="body" rows="3" placeholder="Escribe tu mensaje" required></textarea>
-    <input type="hidden" name="subject" value="Contacto desde la web de Rouje Technologies">
-    <button class="btn" type="submit">Enviar por correo</button>
-  </form>
-  <p class="hint">Se abre tu app de correo con el mensaje listo para enviar.</p>
-  <dl class="facts">
-    <div><dt>Correo</dt><dd><a href="mailto:roujetechnologies@gmail.com">roujetechnologies@gmail.com</a></dd></div>
-    <div><dt>País</dt><dd>Perú</dd></div>
-    <div><dt>Plataforma</dt><dd>Android y Windows</dd></div>
-  </dl>
-</section>
 </main>
-<footer class="foot"><div class="foot-in">
-  <nav class="foot-cols" aria-label="Pie de página">
-    <div><p>Apps</p><a href="#procesa">PROCESA</a><a href="#nexora">NEXORA</a><a href="#cortostudio">CortoStudio</a><a href="#misfinanzas">Mis Finanzas</a><a href="#shortmaker">ShortMaker</a></div>
-    <div><p>Rouje Technologies®</p><a href="#mision">Misión</a><a href="#instituciones">Para instituciones</a><a href="#contacto">Contacto</a></div>
-    <div><p>Privacidad</p><a href="privacidad-procesa.html">PROCESA</a><a href="privacidad-nexora.html">NEXORA</a><a href="privacidad-cortostudio.html">CortoStudio</a><a href="privacidad-misfinanzas.html">Mis Finanzas</a><a href="privacidad-shortmaker.html">ShortMaker</a><a href="mailto:roujetechnologies@gmail.com">roujetechnologies@gmail.com</a></div>
-  </nav>
-  <p class="legal-line"><span>© 2026 Rouje Technologies®</span><span>Tipografía Inter, de Rasmus Andersson (SIL Open Font License).</span><span>Esta web cuenta las visitas a cada página, sin identificar a la persona.</span><a href="/admin/">Admin</a></p>
-</div></footer>
-<script src="assets/site.js?v=deck5" defer></script>
+<footer class="foot">
+  <div class="foot-in">
+    <a class="mark foot-brand" href="#inicio"><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#2b5cff"/><path d="M34 78V24h20a14 14 0 0 1 0 28H34M52 52l16 26" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Desarrollado por Rouje Technologies®</span></a>
+    <nav class="foot-cols" aria-label="Pie de página">
+      <div><p>Apps</p><a href="#procesa">PROCESA</a><a href="#nexora">NEXORA</a><a href="#cortostudio">CortoStudio</a><a href="#misfinanzas">Mis Finanzas</a><a href="#shortmaker">ShortMaker</a></div>
+      <div><p>Privacidad</p><a href="privacidad-procesa.html">PROCESA</a><a href="privacidad-nexora.html">NEXORA</a><a href="privacidad-cortostudio.html">CortoStudio</a><a href="privacidad-misfinanzas.html">Mis Finanzas</a><a href="privacidad-shortmaker.html">ShortMaker</a></div>
+      <div><p>Rouje Technologies®</p><a href="#mision">Misión</a><a href="#instituciones">Para instituciones</a><a href="#contacto">Contacto</a><a href="mailto:roujetechnologies@gmail.com">roujetechnologies@gmail.com</a><a href="/admin/">Admin</a></div>
+    </nav>
+    <p class="legal-line"><span>© 2026 Rouje Technologies®</span><span>Tipografía Inter, de Rasmus Andersson (SIL Open Font License).</span><span>Esta web cuenta las visitas a cada página, sin identificar a la persona.</span></p>
+  </div>
+</footer>
+<script src="assets/site.js?v=cine1" defer></script>
 <script type="module" src="assets/visitas.js?v=2"></script>
 </body>
 </html>
