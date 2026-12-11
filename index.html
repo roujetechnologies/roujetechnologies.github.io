@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0a0b0f">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/InterDisplay-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css?v=oscuro1">
+<link rel="stylesheet" href="assets/site.css?v=nexora1">
 </head>
 <body>
 <a class="skip" href="#main">Saltar al contenido</a>
@@ -60,20 +60,32 @@
               <p class="desc">Recetas, cálculos y registros de planta en una sola app, pensada para plantas procesadoras, MYPES y estudiantes de ingeniería.</p>
               <p class="meta">App para Android · Funciona sin internet</p>
             </div>
-            <figure class="phone"><img src="assets/img/procesa-inicio.webp" width="540" height="1169" alt="PROCESA: categorías de recetas, como potabilización de agua, conservas, encurtidos y lácteos"></figure>
+            <figure class="phone"><img class="shot-img" id="procesa-shot" src="assets/img/procesa-inicio.webp" width="540" height="1169" alt="PROCESA: categorías de recetas, como potabilización de agua, conservas, encurtidos y lácteos"></figure>
+            <div class="copy">
+            <div class="switch">
+              <p class="tap" id="procesa-switch">Elige una pantalla.</p>
+              <div class="shots" role="group" aria-labelledby="procesa-switch">
+                <button type="button" class="shot" aria-pressed="true" aria-controls="procesa-shot" data-shot="assets/img/procesa-inicio.webp" data-alt="PROCESA: categorías de recetas, como potabilización de agua, conservas, encurtidos y lácteos">Recetas</button>
+                <button type="button" class="shot" aria-pressed="false" aria-controls="procesa-shot" data-shot="assets/img/procesa-agua.webp" data-alt="PROCESA: cálculo de potabilización de agua">Agua</button>
+                <button type="button" class="shot" aria-pressed="false" aria-controls="procesa-shot" data-shot="assets/img/procesa-diagrama.webp" data-alt="PROCESA: diagrama de flujo HACCP con puntos críticos de control">HACCP</button>
+                <button type="button" class="shot" aria-pressed="false" aria-controls="procesa-shot" data-shot="assets/img/procesa-control.webp" data-alt="PROCESA: control diario BPM con 94 % de cumplimiento">Mi planta</button>
+                <button type="button" class="shot" aria-pressed="false" aria-controls="procesa-shot" data-shot="assets/img/procesa-lotes.webp" data-alt="PROCESA: lotes de producción registrados">Lotes</button>
+                <button type="button" class="shot" aria-pressed="false" aria-controls="procesa-shot" data-shot="assets/img/procesa-drive.webp" data-alt="PROCESA: pantalla de respaldo en Google Drive">Drive</button>
+              </div>
+            </div>
             <div class="list">
-              <p class="tap">Elige una función para ver su pantalla.</p>
-              <ul class="feats" aria-label="Funciones de PROCESA: toca una marcada para ver su pantalla">
-                <li><button type="button" class="feat" data-shot="assets/img/procesa-inicio.webp" data-alt="PROCESA: categorías de recetas, como potabilización de agua, conservas, encurtidos y lácteos" aria-pressed="true">Recetas con fuentes peruanas y escalado por lote</button></li>
-                <li><button type="button" class="feat" data-shot="assets/img/procesa-agua.webp" data-alt="PROCESA: cálculo de potabilización de agua" aria-pressed="false">Potabilización de agua: cloración, jarras y filtros</button></li>
-                <li><button type="button" class="feat" data-shot="assets/img/procesa-diagrama.webp" data-alt="PROCESA: diagrama de flujo HACCP con puntos críticos de control" aria-pressed="false">Diagramas de flujo HACCP automáticos con PCC</button></li>
-                <li><button type="button" class="feat" data-shot="assets/img/procesa-control.webp" data-alt="PROCESA: control diario BPM con 94 % de cumplimiento" aria-pressed="false">Mi planta: controles diarios BPM con % de cumplimiento</button></li>
-                <li><button type="button" class="feat" data-shot="assets/img/procesa-lotes.webp" data-alt="PROCESA: lotes de producción registrados" aria-pressed="false">Lotes con código QR, PDF y Excel</button></li>
+              <ul class="feats" aria-label="Funciones de PROCESA">
+                <li><span class="feat-plain">Recetas con fuentes peruanas y escalado por lote</span></li>
+                <li><span class="feat-plain">Potabilización de agua: cloración, jarras y filtros</span></li>
+                <li><span class="feat-plain">Diagramas de flujo HACCP automáticos con PCC</span></li>
+                <li><span class="feat-plain">Mi planta: controles diarios BPM con % de cumplimiento</span></li>
+                <li><span class="feat-plain">Lotes con código QR, PDF y Excel</span></li>
                 <li><span class="feat-plain">Costeo por lote con envases y precio sugerido</span></li>
-                <li><button type="button" class="feat" data-shot="assets/img/procesa-drive.webp" data-alt="PROCESA: pantalla de respaldo en Google Drive" aria-pressed="false">Respaldo en Google Drive</button></li>
+                <li><span class="feat-plain">Respaldo en Google Drive</span></li>
                 <li><span class="feat-plain">Sin cuentas y sin anuncios</span></li>
               </ul>
               <p class="note">Las capturas muestran datos de ejemplo. <a href="privacidad-procesa.html">Política de privacidad de PROCESA</a></p>
+            </div>
             </div>
           </article>
 
@@ -81,18 +93,32 @@
             <div class="sheet-head">
               <div class="sheet-title"><img class="app-icon" src="assets/img/icon-nexora.png" width="192" height="192" alt=""><h3 id="nexora-t">NEXORA</h3></div>
               <p class="line">Gestión comercial para tu negocio.</p>
-              <p class="desc">Cotiza, factura, despacha y cobra desde el celular, con documentos en PDF listos para compartir.</p>
-              <p class="meta">App para Android</p>
+              <p class="desc">Cotiza, factura, despacha y cobra desde el navegador, con documentos en PDF listos para compartir.</p>
+              <p class="meta">App web</p>
+              <a class="btn" href="https://nexora-roujetechnologies.vercel.app" target="_blank" rel="noopener noreferrer">Abrir NEXORA<span class="sr"> (se abre en una pestaña nueva)</span></a>
             </div>
-            <figure class="phone"><img src="assets/img/nexora-cxc.webp?v=3" width="540" height="1169" alt="NEXORA: panel con cuentas por cobrar, caja e ingresos"></figure>
+            <div class="stage">
+              <figure class="browser">
+                <div class="browser-bar" aria-hidden="true"><span class="browser-dots"><i></i><i></i><i></i></span></div>
+                <div class="browser-view">
+                  <img class="shot-img" id="nexora-shot" src="assets/img/nexora-inicio.webp" width="1857" height="927" alt="NEXORA: inicio con resumen de caja, últimos 30 días, pendientes por revisar y saldos por cuenta">
+                </div>
+              </figure>
+              <div class="switch">
+                <p class="tap" id="nexora-switch">Elige una pantalla.</p>
+                <div class="shots" role="group" aria-labelledby="nexora-switch">
+                  <button type="button" class="shot" aria-pressed="true" aria-controls="nexora-shot" data-shot="assets/img/nexora-inicio.webp" data-w="1857" data-h="927" data-alt="NEXORA: inicio con resumen de caja, últimos 30 días, pendientes por revisar y saldos por cuenta">Inicio</button>
+                  <button type="button" class="shot" aria-pressed="false" aria-controls="nexora-shot" data-shot="assets/img/nexora-vender.webp" data-w="1237" data-h="920" data-alt="NEXORA: vender, con buscador, escáner de código, categorías y catálogo de productos con precios en soles">Vender</button>
+                </div>
+              </div>
+            </div>
             <div class="list">
-              <p class="tap">Elige una función para ver su pantalla.</p>
-              <ul class="feats" aria-label="Funciones de NEXORA: toca una marcada para ver su pantalla">
-                <li><button type="button" class="feat" data-shot="assets/img/nexora-cotizacion.webp?v=6" data-alt="NEXORA: lista de cotizaciones" aria-pressed="false">Cotizaciones en PDF</button></li>
+              <ul class="feats" aria-label="Funciones de NEXORA">
+                <li><span class="feat-plain">Cotizaciones en PDF</span></li>
                 <li><span class="feat-plain">Facturas y boletas, con facturación electrónica SUNAT</span></li>
-                <li><button type="button" class="feat" data-shot="assets/img/nexora-guia.webp?v=6" data-alt="NEXORA: guía de remisión" aria-pressed="false">Guías de remisión</button></li>
+                <li><span class="feat-plain">Guías de remisión</span></li>
                 <li><span class="feat-plain">Inventario con kardex</span></li>
-                <li><button type="button" class="feat" data-shot="assets/img/nexora-saldos.webp?v=6" data-alt="NEXORA: caja y saldos por cuenta bancaria" aria-pressed="false">Caja y cuentas bancarias</button></li>
+                <li><span class="feat-plain">Caja y cuentas bancarias</span></li>
                 <li><span class="feat-plain">Pagos recibidos por Yape y Plin</span></li>
                 <li><span class="feat-plain">Reportes mensuales en PDF y Excel, e impresión Bluetooth</span></li>
               </ul>
@@ -107,20 +133,30 @@
               <p class="desc">De la idea al cortometraje terminado, paso a paso y desde el teléfono. Tú eliges el proveedor de IA y usas tus propias claves.</p>
               <p class="meta">App para Android · Sin cuentas, sin anuncios</p>
             </div>
-            <figure class="phone"><img src="assets/img/corto-inicio.webp" width="540" height="1169" alt="CortoStudio: editar un cortometraje, con título, género y estilo visual"></figure>
+            <figure class="phone"><img class="shot-img" id="corto-shot" src="assets/img/corto-inicio.webp" width="540" height="1169" alt="CortoStudio: editar un cortometraje, con título, género y estilo visual"></figure>
+            <div class="copy">
+            <div class="switch">
+              <p class="tap" id="corto-switch">Elige una pantalla.</p>
+              <div class="shots" role="group" aria-labelledby="corto-switch">
+                <button type="button" class="shot" aria-pressed="true" aria-controls="corto-shot" data-shot="assets/img/corto-inicio.webp" data-alt="CortoStudio: editar un cortometraje, con título, género y estilo visual">Inicio</button>
+                <button type="button" class="shot" aria-pressed="false" aria-controls="corto-shot" data-shot="assets/img/corto-historia.webp" data-alt="CortoStudio: editor de la historia de un cortometraje">Historia</button>
+                <button type="button" class="shot" aria-pressed="false" aria-controls="corto-shot" data-shot="assets/img/corto-personajes.webp" data-alt="CortoStudio: lista de personajes">Personajes</button>
+                <button type="button" class="shot" aria-pressed="false" aria-controls="corto-shot" data-shot="assets/img/corto-storyboard.webp" data-alt="CortoStudio: storyboard con tomas numeradas">Storyboard</button>
+              </div>
+            </div>
             <div class="list">
-              <p class="tap">Elige una función para ver su pantalla.</p>
-              <ul class="feats" aria-label="Funciones de CortoStudio: toca una marcada para ver su pantalla">
-                <li><button type="button" class="feat" data-shot="assets/img/corto-historia.webp" data-alt="CortoStudio: editor de la historia de un cortometraje" aria-pressed="false">Historia, sinopsis y escenas</button></li>
-                <li><button type="button" class="feat" data-shot="assets/img/corto-personajes.webp" data-alt="CortoStudio: lista de personajes" aria-pressed="false">Personajes con identidad constante</button></li>
+              <ul class="feats" aria-label="Funciones de CortoStudio">
+                <li><span class="feat-plain">Historia, sinopsis y escenas</span></li>
+                <li><span class="feat-plain">Personajes con identidad constante</span></li>
                 <li><span class="feat-plain">Guion con acción y diálogos</span></li>
                 <li><span class="feat-plain">Narración con voces de IA o del teléfono</span></li>
-                <li><button type="button" class="feat" data-shot="assets/img/corto-storyboard.webp" data-alt="CortoStudio: storyboard con tomas numeradas" aria-pressed="false">Storyboard por tomas</button></li>
+                <li><span class="feat-plain">Storyboard por tomas</span></li>
                 <li><span class="feat-plain">Video animado con audio sincronizado</span></li>
                 <li><span class="feat-plain">Asistente que hace cambios por chat</span></li>
                 <li><span class="feat-plain">Sin cuentas, sin anuncios y sin analíticas</span></li>
               </ul>
               <p class="note"><a href="privacidad-cortostudio.html">Política de privacidad de CortoStudio</a></p>
+            </div>
             </div>
           </article>
 
@@ -131,21 +167,31 @@
               <p class="desc">Para plantas y emprendimientos de alimentos: registra cada lote de producción, calcula el costo de tu receta y controla lo que venden tus vendedores, socios y afiliados, todo sincronizado en la nube.</p>
               <p class="meta">App para Android</p>
             </div>
-            <figure class="phone"><img src="assets/img/misfinanzas-negocio.webp" width="540" height="1169" alt="Mis Finanzas: caja del día de un negocio con vendido, gastado y ganancia"></figure>
+            <figure class="phone"><img class="shot-img" id="finanzas-shot" src="assets/img/misfinanzas-negocio.webp" width="540" height="1169" alt="Mis Finanzas: caja del día de un negocio con vendido, gastado y ganancia"></figure>
+            <div class="copy">
+            <div class="switch">
+              <p class="tap" id="finanzas-switch">Elige una pantalla.</p>
+              <div class="shots" role="group" aria-labelledby="finanzas-switch">
+                <button type="button" class="shot" aria-pressed="true" aria-controls="finanzas-shot" data-shot="assets/img/misfinanzas-negocio.webp" data-alt="Mis Finanzas: caja del día de un negocio con vendido, gastado y ganancia">Ventas</button>
+                <button type="button" class="shot" aria-pressed="false" aria-controls="finanzas-shot" data-shot="assets/img/misfinanzas-movimiento.webp" data-alt="Mis Finanzas: formulario Nuevo movimiento con productos, monto y fecha">Movimiento</button>
+                <button type="button" class="shot" aria-pressed="false" aria-controls="finanzas-shot" data-shot="assets/img/misfinanzas-inicio.webp" data-alt="Mis Finanzas: inicio con la ganancia del día, ingresos, gastos y accesos rápidos">Inicio</button>
+                <button type="button" class="shot" aria-pressed="false" aria-controls="finanzas-shot" data-shot="assets/img/misfinanzas-acceso.webp" data-alt="Mis Finanzas: pantalla de acceso «¡Hola de nuevo!» con correo y PIN">Acceso</button>
+              </div>
+            </div>
             <div class="list">
-              <p class="tap">Elige una función para ver su pantalla.</p>
-              <ul class="feats" aria-label="Funciones de Mis Finanzas: toca una marcada para ver su pantalla">
-                <li><button type="button" class="feat" data-shot="assets/img/misfinanzas-negocio.webp" data-alt="Mis Finanzas: caja del día de un negocio con vendido, gastado y ganancia" aria-pressed="true">Ventas del día por negocio y vendedor</button></li>
-                <li><button type="button" class="feat" data-shot="assets/img/misfinanzas-movimiento.webp" data-alt="Mis Finanzas: formulario Nuevo movimiento con productos, monto y fecha" aria-pressed="false">Registra ventas y gastos con productos y fecha</button></li>
+              <ul class="feats" aria-label="Funciones de Mis Finanzas">
+                <li><span class="feat-plain">Ventas del día por negocio y vendedor</span></li>
+                <li><span class="feat-plain">Registra ventas y gastos con productos y fecha</span></li>
                 <li><span class="feat-plain">Lotes de producción: cuánto produjiste y cuándo</span></li>
                 <li><span class="feat-plain">Costos de receta e insumos por lote</span></li>
                 <li><span class="feat-plain">Productos, pedidos y clientes</span></li>
-                <li><button type="button" class="feat" data-shot="assets/img/misfinanzas-inicio.webp" data-alt="Mis Finanzas: inicio con la ganancia del día, ingresos, gastos y accesos rápidos" aria-pressed="false">Varias plantas o negocios en una sola app</button></li>
-                <li><button type="button" class="feat" data-shot="assets/img/misfinanzas-acceso.webp" data-alt="Mis Finanzas: pantalla de acceso «¡Hola de nuevo!» con correo y PIN" aria-pressed="false">Vendedores, socios y afiliados con correo y PIN</button></li>
+                <li><span class="feat-plain">Varias plantas o negocios en una sola app</span></li>
+                <li><span class="feat-plain">Vendedores, socios y afiliados con correo y PIN</span></li>
                 <li><span class="feat-plain">Sincronización opcional en la nube entre teléfonos</span></li>
                 <li><span class="feat-plain">Sin anuncios y sin rastreo</span></li>
               </ul>
               <p class="note">Las capturas muestran datos de ejemplo. <a href="privacidad-misfinanzas.html">Política de privacidad de Mis Finanzas</a></p>
+            </div>
             </div>
           </article>
 
@@ -260,7 +306,7 @@
     </p>
   </div>
 </footer>
-<script src="assets/site.js?v=oscuro1" defer></script>
+<script src="assets/site.js?v=nexora1" defer></script>
 <script type="module" src="assets/visitas.js?v=2"></script>
 </body>
 </html>
