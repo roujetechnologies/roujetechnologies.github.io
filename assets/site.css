@@ -361,8 +361,13 @@ body:has(.menu[open]) { overflow: hidden; }
 @media (hover: hover) and (pointer: fine) {
   .foot-cols a:hover { color: #F5F5F7; }
 }
-.legal-line,
-.legal-bar {
+.legal-note {
+  margin: 28px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #86868B;
+}
+.legal-line {
   margin-top: 28px;
   padding-top: 14px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
@@ -374,27 +379,61 @@ body:has(.menu[open]) { overflow: hidden; }
   line-height: 1.45;
   color: #86868B;
 }
-.legal-bar p {
+.legal-bar {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  flex: 1 1 16rem;
-  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #86868B;
 }
+.legal-copy { margin: 0; }
+.legal-links { display: flex; align-items: center; gap: 0.5em; }
+.legal-links span { color: rgba(255, 255, 255, 0.35); }
 .legal-line a,
-.legal-bar a,
-.legal-line a:visited,
-.legal-bar a:visited {
+.legal-line a:visited {
   margin-left: auto;
   color: #86868B;
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
 }
-.legal-bar a:active { color: #D2D2D7; }
+.legal-bar a,
+.legal-bar a:visited {
+  color: inherit;
+  font-weight: 400;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.legal-bar a:active,
+.legal-line a:active { color: #D2D2D7; }
 @media (hover: hover) and (pointer: fine) {
   .legal-bar a:hover,
   .legal-line a:hover { color: #D2D2D7; }
+}
+@media (min-width: 760px) {
+  .legal-bar {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 24px;
+  }
+  .legal-copy { white-space: nowrap; }
+}
+@media (min-width: 1100px) {
+  .legal-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: baseline;
+    justify-content: normal;
+  }
+  .legal-copy { justify-self: start; }
+  .legal-links { justify-self: center; }
+  .legal-end { justify-self: end; }
 }
 @media (max-width: 379px) {
   .foot-cols { grid-template-columns: minmax(0, 1fr); gap: 20px; }

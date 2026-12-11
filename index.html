@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0a0b0f">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/InterDisplay-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/site.css?v=inst1">
+<link rel="stylesheet" href="assets/site.css?v=legal1">
 </head>
 <body>
 <a class="skip" href="#main">Saltar al contenido</a>
@@ -290,7 +290,7 @@
           <a href="#contacto">Contacto</a>
           <a href="mailto:roujetechnologies@gmail.com">roujetechnologies@gmail.com</a>
         </div>
-        <div>
+        <div id="privacidad">
           <p>Privacidad</p>
           <a href="privacidad-procesa.html">PROCESA</a>
           <a href="privacidad-nexora.html">NEXORA</a>
@@ -300,13 +300,15 @@
         </div>
       </nav>
     </div>
+    <p class="legal-note">Esta web cuenta las visitas a cada página, sin identificar a la persona.</p>
     <div class="legal-bar">
-      <p>
-        <span>© 2026 Rouje Technologies®</span>
-        <span>Tipografía Inter, de Rasmus Andersson (SIL Open Font License).</span>
-        <span>Esta web cuenta las visitas a cada página, sin identificar a la persona.</span>
-      </p>
-      <a href="/admin/">Admin</a>
+      <p class="legal-copy">Copyright © 2026 Rouje Technologies®. Todos los derechos reservados.</p>
+      <nav class="legal-links" aria-label="Legal">
+        <a href="#privacidad">Privacidad</a>
+        <span aria-hidden="true">|</span>
+        <a href="#contacto">Contacto</a>
+      </nav>
+      <a class="legal-end" href="/admin/">Admin</a>
     </div>
   </div>
 </footer>
