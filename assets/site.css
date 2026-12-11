@@ -57,7 +57,7 @@ button, summary { touch-action: manipulation; }
   min-height: 48px; text-decoration: none; white-space: nowrap;
   font-family: var(--display); font-weight: 600; font-size: 1rem; letter-spacing: -0.03em; color: var(--ink);
 }
-.mark svg, .made svg { width: 28px; height: 28px; flex: none; }
+.mark svg { width: 28px; height: 28px; flex: none; }
 .mark b { font-weight: 600; }
 .desk { display: flex; align-items: center; gap: 4px; }
 .desk a, .bar nav a {
@@ -258,12 +258,17 @@ body:has(.menu[open]) { overflow: hidden; }
 .inst { background: var(--raise); color: var(--ink); padding: clamp(64px, 9vw, 112px) 0; }
 .inst h2 { font-size: clamp(2.05rem, 1rem + 3.2vw, 3.35rem); max-width: 14ch; }
 .inst .lead { margin-top: 0; font-size: 1.125rem; max-width: 34ch; }
-.uses { margin-top: 20px; display: grid; gap: 8px; }
-.uses li { font-size: 1.0625rem; }
+.uses { margin-top: 20px; display: grid; gap: 12px; }
+.uses li { position: relative; padding-left: 18px; font-size: 1.0625rem; }
+.uses li::before {
+  content: ""; position: absolute; left: 0; top: .55em;
+  width: 6px; height: 6px; border-radius: 50%; background: var(--muted);
+}
 .inst .cta { margin-top: 28px; }
+.inst .btn { border-radius: 999px; }
 .inst-grid { display: grid; gap: 28px; }
 @media (min-width: 800px) {
-  .inst-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 48px; align-items: end; }
+  .inst-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 48px; align-items: start; }
 }
 
 /* misión — statement, then rows */
@@ -312,15 +317,12 @@ body:has(.menu[open]) { overflow: hidden; }
 }
 .foot-top { display: grid; align-items: start; justify-content: start; }
 .made {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   margin: 0;
   font-family: var(--display);
   font-weight: 600;
   font-size: 15px;
   letter-spacing: -0.02em;
-  line-height: 1.25;
+  line-height: 1.3;
   color: #F5F5F7;
 }
 .foot-cols {
@@ -359,8 +361,13 @@ body:has(.menu[open]) { overflow: hidden; }
 @media (hover: hover) and (pointer: fine) {
   .foot-cols a:hover { color: #F5F5F7; }
 }
-.legal-line,
-.legal-bar {
+.legal-note {
+  margin: 28px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #86868B;
+}
+.legal-line {
   margin-top: 28px;
   padding-top: 14px;
   border-top: 1px solid rgba(255, 255, 255, 0.08);
@@ -372,27 +379,61 @@ body:has(.menu[open]) { overflow: hidden; }
   line-height: 1.45;
   color: #86868B;
 }
-.legal-bar p {
+.legal-bar {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  flex: 1 1 16rem;
-  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #86868B;
 }
+.legal-copy { margin: 0; }
+.legal-links { display: flex; align-items: center; gap: 0.5em; }
+.legal-links span { color: rgba(255, 255, 255, 0.35); }
 .legal-line a,
-.legal-bar a,
-.legal-line a:visited,
-.legal-bar a:visited {
+.legal-line a:visited {
   margin-left: auto;
   color: #86868B;
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
 }
-.legal-bar a:active { color: #D2D2D7; }
+.legal-bar a,
+.legal-bar a:visited {
+  color: inherit;
+  font-weight: 400;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.legal-bar a:active,
+.legal-line a:active { color: #D2D2D7; }
 @media (hover: hover) and (pointer: fine) {
   .legal-bar a:hover,
   .legal-line a:hover { color: #D2D2D7; }
+}
+@media (min-width: 760px) {
+  .legal-bar {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 24px;
+  }
+  .legal-copy { white-space: nowrap; }
+}
+@media (min-width: 1100px) {
+  .legal-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: baseline;
+    justify-content: normal;
+  }
+  .legal-copy { justify-self: start; }
+  .legal-links { justify-self: center; }
+  .legal-end { justify-self: end; }
 }
 @media (max-width: 379px) {
   .foot-cols { grid-template-columns: minmax(0, 1fr); gap: 20px; }
@@ -407,9 +448,6 @@ body:has(.menu[open]) { overflow: hidden; }
     align-items: start;
   }
   .foot-top .foot-cols p {
-    display: flex;
-    align-items: center;
-    min-height: 28px;
     margin-bottom: 0;
   }
   .foot-cols,
