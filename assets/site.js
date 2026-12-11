@@ -22,16 +22,38 @@
   }
 
   document.querySelectorAll('.sheet').forEach((sheet) => {
-    const img = sheet.querySelector('.phone img, .screen img');
-    const btns = [...sheet.querySelectorAll('.feat')];
+    const img = sheet.querySelector('.shot-img');
+    const btns = [...sheet.querySelectorAll('.shot')];
     if (!img || !btns.length) return;
+    let token = 0;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     btns.forEach((btn) => {
       btn.addEventListener('click', () => {
         if (btn.getAttribute('aria-pressed') === 'true') return;
         if (!btn.dataset.shot) return;
+        const my = ++token;
         btns.forEach((item) => item.setAttribute('aria-pressed', item === btn ? 'true' : 'false'));
-        img.src = btn.dataset.shot;
-        if (btn.dataset.alt) img.alt = btn.dataset.alt;
+        const swap = () => {
+          if (my !== token) return;
+          const next = new Image();
+          let applied = false;
+          const apply = () => {
+            if (applied || my !== token) return;
+            applied = true;
+            if (btn.dataset.w) img.width = Number(btn.dataset.w);
+            if (btn.dataset.h) img.height = Number(btn.dataset.h);
+            img.src = btn.dataset.shot;
+            if (btn.dataset.alt) img.alt = btn.dataset.alt;
+            img.classList.remove('is-fading');
+          };
+          next.onload = apply;
+          next.onerror = apply;
+          next.src = btn.dataset.shot;
+          if (next.complete) apply();
+        };
+        if (reduce) { swap(); return; }
+        img.classList.add('is-fading');
+        window.setTimeout(swap, 180);
       });
     });
   });
