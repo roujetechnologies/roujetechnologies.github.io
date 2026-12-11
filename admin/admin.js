@@ -2,7 +2,6 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 
 const SUPABASE_URL = 'https://ubjcorwychblpbjxulwh.supabase.co';
 const KEY = 'sb_publishable___I7onzSfTGUyjjHzqMIyw_cwVBIonA';
-const ALFABETO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const VISTAS = ['inicio', 'apps', 'clientes', 'venta', 'licencias', 'registros', 'visitas', 'proyectos'];
 const SECCIONES = [
   { id: 'licencias', label: 'Licencias' }
@@ -45,7 +44,6 @@ const MENU_KEY = 'rouje-menu-abierto';
 let vista = 'inicio';
 let arranque = false;
 let sesionAplicada = null;
-let mostrandoCreada = false;
 let vistaPintada = '';
 let cargaPendiente = null;
 let filtroReg = 'pendiente';
@@ -159,26 +157,37 @@ function sugeridoPrecioApp(appId, { planId, duracion } = {}) {
 function textoChipPrecio(etiqueta, monto) {
   return monto != null ? `${esc(etiqueta)} · ${esc(pen(monto))}` : esc(etiqueta);
 }
-function htmlOpcionesPrecio(name, { monto, etiqueta, mostrarApp } = {}) {
-  const tiene = Boolean(mostrarApp || monto != null);
-  const checkApp = tiene && monto != null;
-  return `<fieldset>
+function htmlDuracion(name, extra) {
+  const opts = [['1', '1 mes'], ['3', '3 meses'], ['6', '6 meses'], ['12', '12 meses'], ...(extra || [])];
+  return opts.map(([valor, etiqueta], i) =>
+    `<label><input type="radio" name="${esc(name)}" value="${esc(valor)}"${i === 0 ? ' checked' : ''}> ${esc(etiqueta)}</label>`
+  ).join('');
+}
+function htmlOpcionesPrecio(name, { monto, etiqueta } = {}) {
+  const chip = monto == null
+    ? ''
+    : `<label><input type="radio" name="${esc(name)}" value="app" checked> ${textoChipPrecio(etiqueta, monto)}</label>`;
+  return `<fieldset data-precio-field="${esc(name)}"${monto == null ? ' hidden' : ''}>
     <legend>Precio</legend>
-    <div class="opciones" data-ops-precio="${esc(name)}">
-      <label><input type="radio" name="${esc(name)}" value="cero"${checkApp ? '' : ' checked'}> S/ 0</label>
-      ${tiene ? `<label><input type="radio" name="${esc(name)}" value="app"${checkApp ? ' checked' : ''}> ${textoChipPrecio(etiqueta, monto)}</label>` : ''}
-    </div>
+    <div class="opciones" data-ops-precio="${esc(name)}">${chip}</div>
   </fieldset>`;
 }
-function pintarOpcionesPrecio(caja, name, { monto, etiqueta, mostrarApp, modo } = {}) {
+function pintarOpcionesPrecio(caja, name, { monto, etiqueta, marcar } = {}) {
   if (!caja) return;
-  const tiene = Boolean(mostrarApp || monto != null);
-  const previo = modo || caja.querySelector('input:checked')?.value || 'cero';
-  const checkApp = tiene && previo === 'app';
-  caja.innerHTML = `
-    <label><input type="radio" name="${esc(name)}" value="cero"${checkApp ? '' : ' checked'}> S/ 0</label>
-    ${tiene ? `<label><input type="radio" name="${esc(name)}" value="app"${checkApp ? ' checked' : ''}> ${textoChipPrecio(etiqueta, monto)}</label>` : ''}
-  `;
+  const field = caja.closest('fieldset');
+  if (monto == null) {
+    caja.innerHTML = '';
+    if (field) field.hidden = true;
+    return;
+  }
+  if (field) field.hidden = false;
+  caja.innerHTML = `<label><input type="radio" name="${esc(name)}" value="app"${marcar ? ' checked' : ''}> ${textoChipPrecio(etiqueta, monto)}</label>`;
+}
+function precioEscrito(valor) {
+  const texto = String(valor ?? '').trim();
+  const n = Number(texto);
+  if (texto === '' || !Number.isFinite(n) || n < 0) return null;
+  return n;
 }
 function textoCuenta(lic) {
   const email = String(lic?.cuenta_email || '').trim();
@@ -259,27 +268,66 @@ function enlazarCampoColor(form) {
     if (n) picker.value = n;
   });
 }
+const ERRORES = {
+  no_autorizado: 'No tienes permiso para esta operación.',
+  demasiadas: 'Demasiados cambios seguidos. Espera un momento.',
+  nombre_duplicado: 'Ya existe una app con ese nombre.',
+  nombre_invalido: 'El nombre no es válido.',
+  tiene_ventas: 'No se puede eliminar porque tiene ventas asociadas.',
+  registro_activo: 'No se puede eliminar: el registro ya está activo.',
+  ya_activo: 'Ese registro ya fue activado.',
+  email_invalido: 'El correo no es válido.',
+  precio_invalido: 'El precio no es válido.',
+  vencimiento_invalido: 'La fecha de vencimiento no es válida.',
+  sin_cambios: 'Elige al menos un cambio para recuperar la cuenta.',
+  no_existe: 'Ese dato ya no existe. Actualiza la página.',
+  meses_invalidos: 'La duración no es válida.',
+  moneda_invalida: 'La moneda no es válida.',
+  plan_invalido: 'El plan no es válido.',
+  sin_cliente: 'Este registro no tiene un cliente asociado.',
+  estado_invalido: 'El estado no es válido.',
+  color_invalido: 'El color debe ser un código como #1E3A8A.',
+  descripcion_larga: 'La descripción es demasiado larga.',
+  tipo_invalido: 'El tipo no es válido.',
+  documento_largo: 'El documento es demasiado largo.',
+  notas_largas: 'Las notas son demasiado largas.',
+  telefono_largo: 'El teléfono es demasiado largo.',
+  app_no_existe: 'Esa app ya no existe. Actualiza la página.',
+  cliente_no_existe: 'Ese cliente ya no existe. Actualiza la página.',
+  modalidad_invalida: 'El tipo de venta no es válido.',
+  monto_invalido: 'El monto no es válido.',
+  falta_precio: 'Escribe el precio. Si es cero, pon 0.'
+};
 function errorTexto(err) {
-  const m = err?.message || 'No se pudo completar la operación.';
-  const code = err?.code || '';
+  if (err?.local && err.message) return err.message;
+  const code = String(err?.code || err?.error || (typeof err === 'string' ? err : '') || '');
+  if (ERRORES[code]) return ERRORES[code];
+  const m = typeof err === 'string' ? err : (err?.message || '');
   if (/invalid login credentials/i.test(m)) return 'Correo o contraseña incorrectos.';
   if (/email not confirmed/i.test(m)) return 'Confirma el correo antes de entrar.';
-  if (/already registered|already been registered/i.test(m)) return 'Esa cuenta ya existe. Entra con tu contraseña.';
   if (/password/i.test(m) && /at least|short|weak/i.test(m)) return 'La contraseña debe tener al menos 6 caracteres.';
-  if (code === '23503' || /foreign key/i.test(m)) return 'No se puede eliminar porque tiene ventas asociadas.';
-  if (code === '23505' || /duplicate/i.test(m)) return 'Ese dato ya existe.';
-  if (code === '42501' || /row-level security/i.test(m)) return 'Sin permiso para esta operación.';
-  return m;
+  if (/failed to fetch|networkerror|load failed|network request failed/i.test(m)) return 'No se pudo conectar. Revisa la red e inténtalo de nuevo.';
+  if (/jwt|session expired|invalid claim/i.test(m)) return 'La sesión venció. Vuelve a entrar.';
+  return 'No se pudo completar la operación. Inténtalo de nuevo.';
 }
-function claveLicencia() {
-  const bytes = new Uint8Array(16);
-  crypto.getRandomValues(bytes);
-  let s = '';
-  for (let i = 0; i < 16; i++) {
-    s += ALFABETO[bytes[i] % ALFABETO.length];
-    if (i === 3 || i === 7 || i === 11) s += '-';
+function errorLocal(mensaje) {
+  const err = new Error(mensaje);
+  err.local = true;
+  return err;
+}
+async function rpc(nombre, args) {
+  const { data, error } = await sb.rpc(nombre, args);
+  if (error) throw error;
+  let body = data;
+  if (typeof body === 'string') {
+    try { body = JSON.parse(body); } catch { body = null; }
   }
-  return s;
+  if (!body || body.ok !== true) {
+    const err = new Error('rpc');
+    err.code = body?.error || '';
+    throw err;
+  }
+  return body;
 }
 async function copiar(texto, btn) {
   try {
@@ -391,7 +439,6 @@ function fichasDeCliente(clienteId, appId) {
 function pantalla(nombre) {
   $('#pantalla-carga').hidden = nombre !== 'carga';
   $('#pantalla-login').hidden = nombre !== 'login';
-  $('#pantalla-creada').hidden = nombre !== 'creada';
   $('#pantalla-denegado').hidden = nombre !== 'denegado';
   $('#pantalla-clave').hidden = nombre !== 'clave';
   $('#app').hidden = nombre !== 'app';
@@ -425,7 +472,6 @@ function limpiarEnlace() {
   if (limpia !== actual) history.replaceState(null, '', limpia);
 }
 function mostrarLogin(msg) {
-  mostrandoCreada = false;
   cambioDesdePanel = false;
   pantalla('login');
   const texto = msg || textoErrorEnlace(errorEnlace);
@@ -442,17 +488,8 @@ function mostrarFormularioClave(desdePanel) {
   pantalla('clave');
   limpiarEnlace();
 }
-function mostrarCreada(email) {
-  mostrandoCreada = true;
-  $('#creada-correo').textContent = email;
-  pantalla('creada');
-}
-function mostrarDenegado(userId, extra) {
+function mostrarDenegado() {
   pantalla('denegado');
-  $('#denegado-id').textContent = userId || '';
-  const extraEl = $('#denegado-extra');
-  extraEl.hidden = !extra;
-  extraEl.textContent = extra || '';
 }
 
 function mostrarVista(nombre, forzar) {
@@ -487,15 +524,10 @@ async function entrar(session) {
     return;
   }
   const { data, error } = await sb.rpc('is_admin');
-  if (error) {
-    mostrarDenegado(session.user?.id, errorTexto(error));
+  if (error || data !== true) {
+    mostrarDenegado();
     return;
   }
-  if (data !== true) {
-    mostrarDenegado(session.user?.id);
-    return;
-  }
-  mostrandoCreada = false;
   $('#quien').textContent = state.email;
   pantalla('app');
   mostrarAviso($('#app-msg'), '');
@@ -745,12 +777,21 @@ async function guardarApp(e) {
     color: color || null
   };
   btn.disabled = true;
-  const q = state.editApp
-    ? sb.from('apps').update(payload).eq('id', state.editApp.id)
-    : sb.from('apps').insert(payload);
-  const { error } = await q;
-  btn.disabled = false;
-  if (error) { mostrarAviso($('#app-msg'), errorTexto(error)); return; }
+  try {
+    await rpc('admin_guardar_app', {
+      p_id: state.editApp?.id || null,
+      p_nombre: payload.nombre,
+      p_tipo: payload.tipo,
+      p_descripcion: payload.descripcion,
+      p_precio: payload.precio,
+      p_color: payload.color
+    });
+  } catch (err) {
+    mostrarAviso($('#app-msg'), errorTexto(err));
+    return;
+  } finally {
+    btn.disabled = false;
+  }
   state.editApp = null;
   await recargar();
 }
@@ -758,8 +799,12 @@ async function guardarApp(e) {
 async function borrarApp(id) {
   const app = state.apps.find((a) => a.id === id);
   if (!confirm(`¿Eliminar ${app?.nombre || 'esta app'}?`)) return;
-  const { error } = await sb.from('apps').delete().eq('id', id);
-  if (error) { mostrarAviso($('#app-msg'), errorTexto(error)); return; }
+  try {
+    await rpc('admin_eliminar_app', { p_id: id });
+  } catch (err) {
+    mostrarAviso($('#app-msg'), errorTexto(err));
+    return;
+  }
   if (state.editApp?.id === id) state.editApp = null;
   await recargar();
 }
@@ -925,12 +970,21 @@ async function guardarCliente(e) {
     notas: limpio('notas')
   };
   btn.disabled = true;
-  const q = state.editCliente
-    ? sb.from('clientes').update(payload).eq('id', state.editCliente.id)
-    : sb.from('clientes').insert(payload);
-  const { error } = await q;
-  btn.disabled = false;
-  if (error) { mostrarAviso($('#app-msg'), errorTexto(error)); return; }
+  try {
+    await rpc('admin_guardar_cliente', {
+      p_id: state.editCliente?.id || null,
+      p_nombre: payload.nombre,
+      p_documento: payload.documento,
+      p_telefono: payload.telefono,
+      p_email: payload.email,
+      p_notas: payload.notas
+    });
+  } catch (err) {
+    mostrarAviso($('#app-msg'), errorTexto(err));
+    return;
+  } finally {
+    btn.disabled = false;
+  }
   state.editCliente = null;
   await recargar();
 }
@@ -938,8 +992,12 @@ async function guardarCliente(e) {
 async function borrarCliente(id) {
   const c = state.clientes.find((x) => x.id === id);
   if (!confirm(`¿Eliminar a ${c?.nombre || 'este cliente'}?`)) return;
-  const { error } = await sb.from('clientes').delete().eq('id', id);
-  if (error) { mostrarAviso($('#app-msg'), errorTexto(error)); return; }
+  try {
+    await rpc('admin_eliminar_cliente', { p_id: id });
+  } catch (err) {
+    mostrarAviso($('#app-msg'), errorTexto(err));
+    return;
+  }
   if (state.editCliente?.id === id) state.editCliente = null;
   await recargar();
 }
@@ -978,11 +1036,7 @@ function renderVenta() {
         <fieldset>
           <legend>¿Por cuánto tiempo?</legend>
           <div class="opciones">
-            <label><input type="radio" name="duracion" value="1" checked> 1 mes</label>
-            <label><input type="radio" name="duracion" value="3"> 3 meses</label>
-            <label><input type="radio" name="duracion" value="6"> 6 meses</label>
-            <label><input type="radio" name="duracion" value="12"> 12 meses</label>
-            <label><input type="radio" name="duracion" value="fecha"> Elegir fecha</label>
+            ${htmlDuracion('duracion', [['fecha', 'Elegir fecha']])}
           </div>
         </fieldset>
         <label id="campo-fecha">Fecha de vencimiento <input type="date" name="fecha_vencimiento"></label>
@@ -990,7 +1044,7 @@ function renderVenta() {
       ${htmlOpcionesPrecio('precio-modo', { monto: montoInicial, etiqueta: sugInicial.etiqueta, mostrarApp: sugInicial.mostrarApp })}
       <p id="venta-sugerido" class="ayuda"${sugInicial.texto ? '' : ' hidden'}>${esc(sugInicial.texto || '')}</p>
       <div class="grid-2">
-        <label>Precio en soles <input name="precio" type="number" min="0" step="0.01" inputmode="decimal" required value="${montoInicial != null ? Number(montoInicial).toFixed(2) : '0'}"></label>
+        <label>Precio en soles <input name="precio" type="number" min="0" step="0.01" inputmode="decimal" required placeholder="Escribe el precio" value="${montoInicial != null ? Number(montoInicial).toFixed(2) : ''}"></label>
         <label>Fecha de la venta <input name="fecha_venta" type="date" required></label>
       </div>
       <label>Notas, opcional <textarea name="notas" rows="2" placeholder="Algo que quieras recordar de esta venta"></textarea></label>
@@ -1003,7 +1057,11 @@ function renderVenta() {
   const nota = $('#venta-sugerido');
   const cajaPlan = $('#bloque-plan-venta');
   let tocado = false;
-  inputPrecio.addEventListener('input', () => { tocado = true; });
+  inputPrecio.addEventListener('input', () => {
+    tocado = true;
+    const radio = form.querySelector('input[name="precio-modo"]');
+    if (radio) radio.checked = false;
+  });
   const duracionActual = () => (form.modalidad.value === 'venta_total' ? 'total' : form.duracion.value);
   const sugerido = () => sugeridoPrecioApp(form.app_id.value, {
     planId: form.querySelector('input[name="plan-venta"]:checked')?.value,
@@ -1023,24 +1081,17 @@ function renderVenta() {
   const refrescarPrecio = (porChip) => {
     const sug = sugerido();
     const caja = form.querySelector('[data-ops-precio="precio-modo"]');
-    let modo = caja?.querySelector('input:checked')?.value || 'cero';
-    if (!porChip && !tocado) modo = sug.monto != null ? 'app' : 'cero';
-    pintarOpcionesPrecio(caja, 'precio-modo', { monto: sug.monto, etiqueta: sug.etiqueta, mostrarApp: sug.mostrarApp, modo });
+    if (porChip) tocado = false;
+    pintarOpcionesPrecio(caja, 'precio-modo', {
+      monto: sug.monto,
+      etiqueta: sug.etiqueta,
+      marcar: !tocado && sug.monto != null
+    });
     if (nota) {
       nota.hidden = !sug.texto;
       nota.textContent = sug.texto || '';
     }
-    if (porChip) {
-      tocado = false;
-      if (modo === 'cero') inputPrecio.value = '0';
-      else if (sug.monto != null) inputPrecio.value = Number(sug.monto).toFixed(2);
-      return;
-    }
-    if (sug.bloquear || modo === 'cero') {
-      if (!tocado && modo === 'cero') inputPrecio.value = '0';
-      return;
-    }
-    if (!tocado && sug.monto != null) inputPrecio.value = Number(sug.monto).toFixed(2);
+    if (!tocado) inputPrecio.value = sug.monto != null ? Number(sug.monto).toFixed(2) : '';
   };
   form.addEventListener('change', (e) => {
     const n = e.target.name;
@@ -1052,44 +1103,6 @@ function renderVenta() {
   form.addEventListener('submit', guardarVenta);
   sync();
   refrescarPrecio(false);
-}
-
-async function crearVentaLicencia({ appId, clienteId, modalidad, precio, moneda, fecha, vencimiento, notas, cuentaEmail, cuentaRegistradaAt, plan }) {
-  const { data: venta, error } = await sb.from('ventas').insert({
-    app_id: appId,
-    cliente_id: clienteId,
-    modalidad,
-    precio,
-    moneda: moneda || 'PEN',
-    fecha_venta: fecha,
-    notas: notas || null
-  }).select('id').single();
-  if (error || !venta) return { error: error || { message: 'No se pudo guardar la venta.' } };
-  let lic = null;
-  let licError = null;
-  for (let i = 0; i < 5 && !lic; i++) {
-    const clave = claveLicencia();
-    const fila = {
-      venta_id: venta.id,
-      clave,
-      fecha_inicio: fecha,
-      fecha_vencimiento: vencimiento,
-      estado: 'activa'
-    };
-    if (plan) fila.plan = plan;
-    if (cuentaEmail) {
-      fila.cuenta_email = cuentaEmail;
-      fila.cuenta_registrada_at = cuentaRegistradaAt || new Date().toISOString();
-    }
-    const res = await sb.from('licencias').insert(fila).select('id, clave').single();
-    if (!res.error) lic = res.data;
-    else if (res.error.code !== '23505') { licError = res.error; break; }
-  }
-  if (!lic) {
-    await sb.from('ventas').delete().eq('id', venta.id);
-    return { error: licError || { message: 'No se pudo generar la clave.' } };
-  }
-  return { venta, lic };
 }
 
 async function guardarVenta(e) {
@@ -1108,28 +1121,36 @@ async function guardarVenta(e) {
       return;
     }
   }
+  const precio = precioEscrito(form.precio.value);
+  if (precio == null) {
+    mostrarAviso($('#app-msg'), ERRORES.falta_precio);
+    return;
+  }
   btn.disabled = true;
   mostrarAviso($('#app-msg'), '');
   const conPlan = appUsaPlanes(form.app_id.value);
   const plan = conPlan ? (form.querySelector('input[name="plan-venta"]:checked')?.value || 'bodega') : null;
-  const { lic, error } = await crearVentaLicencia({
-    appId: form.app_id.value,
-    clienteId: form.cliente_id.value,
-    modalidad,
-    precio: Number(form.precio.value),
-    moneda: 'PEN',
-    fecha,
-    vencimiento,
-    notas: form.notas.value.trim() || null,
-    plan
-  });
-  btn.disabled = false;
-  if (error || !lic) {
-    mostrarAviso($('#app-msg'), errorTexto(error));
+  let creada;
+  try {
+    creada = await rpc('admin_registrar_venta', {
+      p_app_id: form.app_id.value,
+      p_cliente_id: form.cliente_id.value,
+      p_modalidad: modalidad,
+      p_precio: precio,
+      p_moneda: 'PEN',
+      p_fecha_venta: fecha,
+      p_fecha_vencimiento: vencimiento,
+      p_plan: plan,
+      p_notas: form.notas.value.trim() || null
+    });
+  } catch (err) {
+    mostrarAviso($('#app-msg'), errorTexto(err));
     return;
+  } finally {
+    btn.disabled = false;
   }
   await recargar();
-  mostrarClave(lic.clave);
+  mostrarClave(creada.clave);
 }
 
 function nombreRegistro(r) {
@@ -1150,8 +1171,9 @@ function pintarBadge() {
   const n = state.registros.filter((r) => r.estado === 'pendiente').length;
   const b = $('#badge-registros');
   if (!b) return;
-  b.hidden = n === 0;
+  b.hidden = false;
   b.textContent = String(n);
+  b.classList.toggle('cero', n === 0);
 }
 function toast(texto) {
   const caja = $('#toasts');
@@ -1218,8 +1240,11 @@ function dejarRegistros() {
 }
 async function marcarVistos() {
   if (!state.registros.some((r) => !r.visto)) return;
-  const { error } = await sb.from('registros').update({ visto: true }).eq('visto', false);
-  if (error) return;
+  try {
+    await rpc('admin_marcar_registros_vistos');
+  } catch {
+    return;
+  }
   state.registros.forEach((r) => { r.visto = true; });
 }
 function renderRegistros() {
@@ -1295,16 +1320,12 @@ function abrirActivar(id) {
       <fieldset>
         <legend>Duración</legend>
         <div class="opciones">
-          <label><input type="radio" name="dur-reg" value="1" checked> 1 mes</label>
-          <label><input type="radio" name="dur-reg" value="2"> 2 meses</label>
-          <label><input type="radio" name="dur-reg" value="6"> 6 meses</label>
-          <label><input type="radio" name="dur-reg" value="12"> 1 año</label>
-          <label><input type="radio" name="dur-reg" value="total"> Venta total, sin vencimiento</label>
+          ${htmlDuracion('dur-reg', [['total', 'Venta total, sin vencimiento']])}
         </div>
       </fieldset>
       ${htmlOpcionesPrecio('precio-reg', { monto: montoInicial, etiqueta, mostrarApp: conPlan })}
       <div class="grid-2">
-        <label>Precio <input id="reg-precio" type="number" min="0" step="0.01" inputmode="decimal" value="${montoInicial != null ? Number(montoInicial).toFixed(2) : '0'}" required></label>
+        <label>Precio <input id="reg-precio" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Escribe el precio" value="${montoInicial != null ? Number(montoInicial).toFixed(2) : ''}" required></label>
         <label>Moneda <select id="reg-moneda"><option value="PEN" selected>PEN</option></select></label>
         <label>Inicio <input id="reg-inicio" type="date" value="${hoy}" required></label>
       </div>
@@ -1313,7 +1334,8 @@ function abrirActivar(id) {
       const elegida = document.querySelector('input[name="dur-reg"]:checked');
       const duracion = elegida ? elegida.value : '1';
       const fecha = $('#reg-inicio').value || hoy;
-      const precio = Number($('#reg-precio').value || 0);
+      const precio = precioEscrito($('#reg-precio').value);
+      if (precio == null) throw errorLocal(ERRORES.falta_precio);
       const moneda = $('#reg-moneda').value || 'PEN';
       const plan = conPlan ? (document.querySelector('input[name="plan-reg"]:checked')?.value || 'bodega') : null;
       const clave = await activarRegistro(r, { duracion, precio, moneda, fecha, plan });
@@ -1329,7 +1351,11 @@ function enlazarPrecioActivar(appId, conPlan) {
   const root = $('#dialogo-cuerpo');
   if (!input || !root) return;
   let tocado = false;
-  input.addEventListener('input', () => { tocado = true; });
+  input.addEventListener('input', () => {
+    tocado = true;
+    const radio = root.querySelector('input[name="precio-reg"]');
+    if (radio) radio.checked = false;
+  });
   const sugerido = () => {
     const planId = document.querySelector('input[name="plan-reg"]:checked')?.value;
     const dur = document.querySelector('input[name="dur-reg"]:checked')?.value || '1';
@@ -1338,20 +1364,17 @@ function enlazarPrecioActivar(appId, conPlan) {
   const refrescar = (porChip) => {
     const sug = sugerido();
     const caja = root.querySelector('[data-ops-precio="precio-reg"]');
-    const modo = caja?.querySelector('input:checked')?.value || 'cero';
-    pintarOpcionesPrecio(caja, 'precio-reg', { monto: sug.monto, etiqueta: sug.etiqueta, mostrarApp: sug.mostrarApp, modo });
+    if (porChip) tocado = false;
+    pintarOpcionesPrecio(caja, 'precio-reg', {
+      monto: sug.monto,
+      etiqueta: sug.etiqueta,
+      marcar: !tocado && sug.monto != null
+    });
     if (nota) {
       nota.hidden = !sug.texto;
       nota.textContent = sug.texto || '';
     }
-    if (porChip) {
-      tocado = false;
-      if (modo === 'cero') input.value = '0';
-      else if (sug.monto != null) input.value = Number(sug.monto).toFixed(2);
-      return;
-    }
-    if (sug.bloquear || modo === 'cero') return;
-    if (!tocado && sug.monto != null) input.value = Number(sug.monto).toFixed(2);
+    if (!tocado) input.value = sug.monto != null ? Number(sug.monto).toFixed(2) : '';
   };
   root.addEventListener('change', (e) => {
     const n = e.target.name;
@@ -1361,40 +1384,29 @@ function enlazarPrecioActivar(appId, conPlan) {
   refrescar(false);
 }
 async function activarRegistro(r, { duracion, precio, moneda, fecha, plan }) {
-  if (!r.cliente_id) throw new Error('Este registro no tiene cliente asociado.');
   const total = duracion === 'total';
-  const vencimiento = total ? null : sumarMeses(fecha, Number(duracion));
-  if (!total && (!vencimiento || vencimiento < fecha)) {
-    throw new Error('La fecha de vencimiento tiene que ser igual o posterior al inicio.');
-  }
-  const creado = await crearVentaLicencia({
-    appId: r.app_id,
-    clienteId: r.cliente_id,
-    modalidad: total ? 'venta_total' : 'licencia',
-    precio,
-    moneda,
-    fecha,
-    vencimiento,
-    notas: null,
-    cuentaEmail: r.email,
-    cuentaRegistradaAt: new Date().toISOString(),
-    plan
+  const meses = total ? null : Number(duracion);
+  const data = await rpc('admin_aprobar_registro', {
+    p_registro_id: r.id,
+    p_meses: meses,
+    p_precio: precio,
+    p_moneda: moneda || 'PEN',
+    p_fecha_inicio: fecha,
+    p_plan: plan
   });
-  if (creado.error || !creado.lic) throw creado.error || { message: 'No se pudo crear la licencia.' };
-  const up = await sb.from('registros').update({ estado: 'activo', licencia_id: creado.lic.id }).eq('id', r.id);
-  if (up.error) {
-    await sb.from('ventas').delete().eq('id', creado.venta.id);
-    throw up.error;
-  }
   await recargar();
-  return creado.lic.clave;
+  return data.clave;
 }
 async function rechazarRegistro(id) {
   const r = state.registros.find((x) => x.id === id);
   if (!r) return;
   if (!confirm(`¿Rechazar el registro de ${nombreRegistro(r)}?`)) return;
-  const { error } = await sb.from('registros').update({ estado: 'rechazado' }).eq('id', id);
-  if (error) { mostrarAviso($('#app-msg'), errorTexto(error)); return; }
+  try {
+    await rpc('admin_rechazar_registro', { p_registro_id: id });
+  } catch (err) {
+    mostrarAviso($('#app-msg'), errorTexto(err));
+    return;
+  }
   await recargar();
 }
 
@@ -1623,7 +1635,7 @@ function renderLicencias(resetShell) {
   if (resetShell || !$('#lista-licencias', sec)) {
     sec.innerHTML = `
       <h1>Licencias</h1>
-      <p class="ayuda">Busca por clave, correo, app o cliente. Desde el detalle puedes renovar, suspender o revocar.</p>
+      <p class="ayuda">Busca por clave, correo, app o cliente. Desde aquí puedes recuperar la cuenta, renovar, suspender o revocar.</p>
       <div class="filtros">
         <input id="f-texto" type="search" placeholder="Buscar clave, correo, app o cliente" value="${esc(filtros.texto)}">
         <select id="f-estado">
@@ -1659,6 +1671,7 @@ function renderLicencias(resetShell) {
 function pintarListaLicencias() {
   const items = licenciasFiltradas();
   const filas = items.map((f) => {
+    const recuperar = `<button type="button" class="secundario chico btn-recuperar" data-recuperar="${esc(f.lic.id)}">Recuperar cuenta</button>`;
     const renovar = f.lic.estado === 'revocada' ? '' : `<button type="button" class="chico" data-renovar="${esc(f.lic.id)}">Renovar</button>`;
     const suspender = f.lic.estado === 'activa' ? `<button type="button" class="secundario chico" data-suspender="${esc(f.lic.id)}">Suspender</button>` : '';
     const revocar = f.lic.estado === 'revocada' ? '' : `<button type="button" class="peligro chico" data-revocar="${esc(f.lic.id)}">Revocar</button>`;
@@ -1672,7 +1685,7 @@ function pintarListaLicencias() {
       <td data-label="Vencimiento">${esc(f.lic.fecha_vencimiento ? fechaCorta(f.lic.fecha_vencimiento) : 'Sin vencimiento')}</td>
       <td data-label="Días" class="dias ${claseDias(f.dias)}">${esc(textoDias(f.dias))}</td>
       <td data-label="Estado"><span class="badge ${esc(f.lic.estado)}">${esc(textoEstado(f.lic.estado))}</span></td>
-      <td class="acciones" data-label=""><div class="acciones-grupo">${`<button type="button" class="secundario chico" data-detalle="${esc(f.lic.id)}">Detalle</button>`}${appUsaPlanes(f.v.app_id) && f.lic.estado !== 'revocada' ? `<button type="button" class="secundario chico" data-plan="${esc(f.lic.id)}">Plan</button>` : ''}${renovar}${suspender}${revocar}</div></td>
+      <td class="acciones" data-label=""><div class="acciones-grupo">${recuperar}${`<button type="button" class="secundario chico" data-detalle="${esc(f.lic.id)}">Detalle</button>`}${appUsaPlanes(f.v.app_id) && f.lic.estado !== 'revocada' ? `<button type="button" class="secundario chico" data-plan="${esc(f.lic.id)}">Plan</button>` : ''}${renovar}${suspender}${revocar}</div></td>
     </tr>`;
   }).join('');
   const vacio = state.licencias.length ? 'No hay licencias con ese filtro.' : 'No hay licencias.';
@@ -1687,6 +1700,9 @@ function pintarListaLicencias() {
   root.querySelectorAll('[data-detalle]').forEach((btn) => {
     btn.addEventListener('click', () => abrirDetalle(btn.getAttribute('data-detalle')));
   });
+  root.querySelectorAll('[data-recuperar]').forEach((btn) => {
+    btn.addEventListener('click', () => abrirRecuperar(btn.getAttribute('data-recuperar')));
+  });
   root.querySelectorAll('[data-plan]').forEach((btn) => {
     btn.addEventListener('click', () => abrirPlan(btn.getAttribute('data-plan')));
   });
@@ -1699,6 +1715,98 @@ function pintarListaLicencias() {
   root.querySelectorAll('[data-revocar]').forEach((btn) => {
     btn.addEventListener('click', () => cambiarEstado(btn.getAttribute('data-revocar'), 'revocada'));
   });
+}
+
+function abrirRecuperar(id) {
+  const f = fichas().find((x) => x.lic.id === id);
+  if (!f) return;
+  const emailActual = String(f.lic.cuenta_email || '').trim();
+  abrirDialogo({
+    titulo: 'Recuperar cuenta',
+    ok: 'Aplicar cambios',
+    cuerpo: `<p>${esc(f.cli?.nombre || 'Sin cliente')} · ${esc(f.app?.nombre || 'Sin app')}</p>
+      <p class="ayuda">Puedes combinar las opciones. El vencimiento y el estado de la licencia se conservan.</p>
+      <label class="check-opcion">
+        <input type="checkbox" id="rec-clave">
+        <span>Generar clave nueva<small>Invalida la clave anterior. La fecha de vencimiento se conserva.</small></span>
+      </label>
+      <label class="check-opcion">
+        <input type="checkbox" id="rec-email">
+        <span>Cambiar o quitar correo ligado<small>Correo actual: ${esc(emailActual || 'ninguno')}. Déjalo vacío para quitarlo.</small></span>
+      </label>
+      <div id="rec-email-box" hidden>
+        <label>Nuevo correo
+          <input id="rec-nuevo-email" type="email" inputmode="email" autocomplete="off" placeholder="Vacío para quitar el correo" value="${esc(emailActual)}">
+        </label>
+      </div>
+      <label class="check-opcion">
+        <input type="checkbox" id="rec-disp">
+        <span>Liberar dispositivo anterior<small>Permite activar la licencia en otro celular o PC.</small></span>
+      </label>
+      <p id="rec-msg" class="aviso" role="alert" hidden></p>`,
+    onOk: async () => {
+      const msg = $('#rec-msg');
+      mostrarAviso(msg, '');
+      const regen = $('#rec-clave').checked;
+      const cambiar = $('#rec-email').checked;
+      const liberar = $('#rec-disp').checked;
+      if (!regen && !cambiar && !liberar) {
+        mostrarAviso(msg, ERRORES.sin_cambios);
+        return false;
+      }
+      const nuevo = cambiar ? ($('#rec-nuevo-email').value || '').trim() : '';
+      if (cambiar && nuevo && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(nuevo)) {
+        mostrarAviso(msg, ERRORES.email_invalido);
+        return false;
+      }
+      let data;
+      try {
+        data = await rpc('admin_recuperar_cuenta', {
+          p_licencia_id: id,
+          p_regenerar_clave: regen,
+          p_cambiar_email: cambiar,
+          p_nuevo_email: cambiar ? nuevo : null,
+          p_liberar_dispositivo: liberar
+        });
+      } catch (err) {
+        mostrarAviso(msg, errorTexto(err));
+        return false;
+      }
+      try { await recargar(); } catch (err) { mostrarAviso($('#app-msg'), errorTexto(err)); }
+      setTimeout(() => mostrarRecuperacion(data), 0);
+    }
+  });
+  $('#rec-email')?.addEventListener('change', () => {
+    const box = $('#rec-email-box');
+    if (box) box.hidden = !$('#rec-email').checked;
+  });
+}
+
+function mostrarRecuperacion(res) {
+  const vence = res.vence ? fechaCorta(String(res.vence).slice(0, 10)) : 'Sin vencimiento';
+  const email = String(res.cuenta_email || '').trim();
+  const bloques = [];
+  if (res.clave_cambiada) {
+    bloques.push(
+      `<p>Nueva clave. La anterior ya no sirve y el vencimiento se conserva (${esc(vence)}).</p>`,
+      `<p class="clave-box" id="clave-nueva">${esc(res.clave)}</p>`,
+      `<button type="button" id="btn-copiar-clave">Copiar clave</button>`,
+      `<p class="ayuda">Cópiala y envíasela al cliente por WhatsApp.</p>`
+    );
+  } else {
+    bloques.push(`<p>Clave conservada. Vencimiento: ${esc(vence)}.</p>`);
+  }
+  bloques.push(`<p><b>Correo ligado</b><br>${email ? esc(email) : 'Sin correo'}</p>`);
+  bloques.push(`<p><b>Dispositivo</b><br>${res.dispositivo_liberado ? 'Liberado. Ya se puede activar en otro celular o PC.' : 'El dispositivo ligado se mantiene.'}</p>`);
+  if (res.registro_actualizado) bloques.push('<p class="ayuda">El registro de la app quedó con el correo nuevo.</p>');
+  abrirDialogo({
+    titulo: 'Cuenta recuperada',
+    cuerpo: bloques.join(''),
+    cancelar: 'Cerrar',
+    ocultarOk: true
+  });
+  const btn = $('#btn-copiar-clave');
+  if (btn && res.clave) btn.addEventListener('click', () => copiar(res.clave, btn));
 }
 
 function abrirDetalle(id) {
@@ -1735,8 +1843,7 @@ function abrirPlan(id) {
       <p class="ayuda">No cambia el vencimiento ni el precio cobrado. El cliente ve el cambio al volver a abrir ${appEsNayku(f.v.app_id) ? 'NAYKU' : 'NEXORA'}.</p>`,
     onOk: async () => {
       const plan = document.querySelector('input[name="plan-lic"]:checked')?.value || null;
-      const { error } = await sb.from('licencias').update({ plan }).eq('id', id);
-      if (error) throw error;
+      await rpc('admin_cambiar_plan_licencia', { p_licencia_id: id, p_plan: plan || null });
       await recargar();
     },
     onCerrar: volverAFicha
@@ -1754,28 +1861,18 @@ function abrirRenovar(id) {
       <p><b>Cuenta</b><br>${esc(textoCuenta(f.lic))}</p>
       <label>Nuevo vencimiento <input id="ren-fecha" type="date" required value="${esc(sugerida)}"></label>
       ${planPorId(f.lic.plan, f.v.app_id) ? `<p class="ayuda">Plan ${esc(textoPlan(f.lic.plan, f.v.app_id))} · ${esc(pen(planPorId(f.lic.plan, f.v.app_id).precio))} al mes</p>` : ''}
-      <label>Monto (S/) <input id="ren-monto" type="number" min="0" step="0.01" required value="${planPorId(f.lic.plan, f.v.app_id) ? planPorId(f.lic.plan, f.v.app_id).precio.toFixed(2) : '0'}"></label>`,
+      <label>Monto (S/) <input id="ren-monto" type="number" min="0" step="0.01" required placeholder="Escribe el monto" value="${planPorId(f.lic.plan, f.v.app_id) ? planPorId(f.lic.plan, f.v.app_id).precio.toFixed(2) : ''}"></label>`,
     ok: 'Renovar',
     onOk: async () => {
       const fecha = $('#ren-fecha').value;
-      const monto = Number($('#ren-monto').value);
+      const monto = precioEscrito($('#ren-monto').value);
       if (!fecha) return false;
-      const ins = await sb.from('renovaciones').insert({
-        licencia_id: id,
-        vencimiento_anterior: f.lic.fecha_vencimiento,
-        vencimiento_nuevo: fecha,
-        monto,
-        fecha: isoHoy()
-      }).select('id').single();
-      if (ins.error) throw ins.error;
-      const up = await sb.from('licencias').update({
-        fecha_vencimiento: fecha,
-        estado: 'activa'
-      }).eq('id', id);
-      if (up.error) {
-        await sb.from('renovaciones').delete().eq('id', ins.data.id);
-        throw up.error;
-      }
+      if (monto == null) throw errorLocal(ERRORES.monto_invalido);
+      await rpc('admin_renovar_licencia', {
+        p_licencia_id: id,
+        p_nuevo_vencimiento: fecha,
+        p_monto: monto
+      });
       await recargar();
     },
     onCerrar: volverAFicha
@@ -1791,8 +1888,12 @@ function volverAFicha() {
 async function cambiarEstado(id, estado) {
   const verbo = estado === 'suspendida' ? 'Suspender' : 'Revocar';
   if (!confirm(`¿${verbo} esta licencia?`)) return;
-  const { error } = await sb.from('licencias').update({ estado }).eq('id', id);
-  if (error) { mostrarAviso($('#app-msg'), errorTexto(error)); return; }
+  try {
+    await rpc('admin_cambiar_estado_licencia', { p_licencia_id: id, p_estado: estado });
+  } catch (err) {
+    mostrarAviso($('#app-msg'), errorTexto(err));
+    return;
+  }
   await recargar();
   volverAFicha();
 }
@@ -1817,7 +1918,18 @@ function abrirDialogo({ titulo, cuerpo, ok, cancelar, ocultarOk, onOk, onCerrar,
       const seguir = await onOk();
       if (seguir !== false) dlg.close();
     } catch (err) {
-      mostrarAviso($('#app-msg'), errorTexto(err));
+      const texto = errorTexto(err);
+      const caja = $('#dialogo-cuerpo');
+      let aviso = $('#dialogo-error');
+      if (!aviso && caja) {
+        aviso = document.createElement('p');
+        aviso.id = 'dialogo-error';
+        aviso.className = 'aviso';
+        aviso.setAttribute('role', 'alert');
+        caja.prepend(aviso);
+      }
+      if (aviso) mostrarAviso(aviso, texto);
+      else mostrarAviso($('#app-msg'), texto);
     } finally {
       btnOk.disabled = false;
     }
@@ -1832,7 +1944,6 @@ function abrirDialogo({ titulo, cuerpo, ok, cancelar, ocultarOk, onOk, onCerrar,
 
 function botonesLogin(ocupado) {
   $('#btn-entrar').disabled = ocupado;
-  $('#btn-alta').disabled = ocupado;
 }
 
 $('#form-login').addEventListener('submit', async (e) => {
@@ -1846,44 +1957,6 @@ $('#form-login').addEventListener('submit', async (e) => {
     if (error) mostrarAviso($('#login-msg'), errorTexto(error));
   } catch (err) {
     mostrarAviso($('#login-msg'), errorTexto(err));
-  } finally {
-    botonesLogin(false);
-  }
-});
-
-$('#btn-alta').addEventListener('click', async () => {
-  const form = $('#form-login');
-  if (!form.reportValidity()) return;
-  const email = $('#login-email').value.trim();
-  const password = $('#login-clave').value;
-  if (password.length < 6) {
-    mostrarAviso($('#login-msg'), 'La contraseña debe tener al menos 6 caracteres.');
-    return;
-  }
-  botonesLogin(true);
-  mostrarAviso($('#login-msg'), '');
-  try {
-    const redirect = new URL('./', location.href).href;
-    let { data, error } = await sb.auth.signUp({
-      email,
-      password,
-      options: { emailRedirectTo: redirect }
-    });
-    if (error && /redirect/i.test(error.message)) {
-      ({ data, error } = await sb.auth.signUp({ email, password }));
-    }
-    if (error) {
-      mostrarAviso($('#login-msg'), 'No se pudo crear la cuenta. ' + errorTexto(error));
-      return;
-    }
-    const nuevo = data.user && Array.isArray(data.user.identities) && data.user.identities.length > 0;
-    if (!nuevo) {
-      mostrarAviso($('#login-msg'), 'Esa cuenta ya existe. Pulsa Entrar con la misma contraseña.');
-      return;
-    }
-    if (!data.session) mostrarCreada(email);
-  } catch (err) {
-    mostrarAviso($('#login-msg'), 'No se pudo crear la cuenta. ' + errorTexto(err));
   } finally {
     botonesLogin(false);
   }
@@ -1952,7 +2025,6 @@ $('#btn-cancelar-clave').addEventListener('click', () => {
 });
 $('#btn-clave').addEventListener('click', () => mostrarFormularioClave(true));
 
-$('#btn-creada-entrar').addEventListener('click', () => mostrarLogin());
 $('#btn-avisos')?.addEventListener('click', async () => {
   if (!('Notification' in window)) return;
   await Notification.requestPermission();
@@ -1960,7 +2032,6 @@ $('#btn-avisos')?.addEventListener('click', async () => {
 });
 $('#btn-salir').addEventListener('click', () => sb.auth.signOut());
 $('#btn-salir-denegado').addEventListener('click', () => sb.auth.signOut());
-$('#btn-copiar-id').addEventListener('click', () => copiar($('#denegado-id').textContent, $('#btn-copiar-id')));
 
 window.addEventListener('hashchange', () => {
   sincronizarLlegada();
@@ -2033,7 +2104,6 @@ function sincronizarLlegada() {
 async function aplicarSesion(session) {
   sincronizarLlegada();
   const id = session?.user?.id || '';
-  if (mostrandoCreada && !session) return;
   if (recuperando && session) {
     arranque = true;
     sesionAplicada = id;

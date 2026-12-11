@@ -68,7 +68,6 @@ code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .estrecha h1 { font-size: 1.65rem; }
 #form-login h1::before,
 #form-clave h1::before,
-#pantalla-creada h1::before,
 #pantalla-denegado h1::before {
   content: "";
   display: block;
@@ -215,12 +214,6 @@ button.ojo {
 }
 button.ojo:hover { background: var(--tone); translate: 0 0; }
 button.ojo svg { width: 22px; height: 22px; display: block; }
-.exito { background: #f3fbf6; border-color: #c9ebd6; }
-.exito button { width: 100%; }
-.exito h1 { color: var(--ok); }
-.exito ol { margin: 4px 0 14px; padding-left: 1.2rem; }
-.exito li { margin: 6px 0; }
-.exito li::marker { color: var(--ok); }
 
 .fila-botones, .fila { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .fila-botones > button { flex: 1 1 140px; }
@@ -486,6 +479,8 @@ dialog.modal-alta { width: min(560px, calc(100vw - 32px)); }
   min-height: 0;
   height: 100%;
   overflow: auto;
+  container-type: inline-size;
+  container-name: panel;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: #c5c5ce transparent;
@@ -567,6 +562,7 @@ dialog.modal-alta { width: min(560px, calc(100vw - 32px)); }
   align-items: center;
   justify-content: center;
 }
+.aviso-num.cero { background: var(--tone); color: var(--muted); }
 #toasts {
   position: fixed;
   right: max(16px, env(safe-area-inset-right));
@@ -856,12 +852,14 @@ td:has(.mono) .mono { margin-right: 6px; }
   white-space: nowrap;
   padding: 0 8px;
 }
+#vista-licencias .acciones-grupo > .btn-recuperar { grid-column: 1 / -1; }
 
-@media (min-width: 1100px) {
+@container panel (min-width: 1360px) {
   main:has(#vista-licencias:not([hidden])) {
     width: 100%;
     max-width: none;
   }
+  #vista-licencias .tabla-wrap { overflow-x: auto; }
   #vista-licencias th,
   #vista-licencias td {
     white-space: nowrap;
@@ -883,7 +881,7 @@ td:has(.mono) .mono { margin-right: 6px; }
   #vista-licencias th:last-child { white-space: nowrap; }
 }
 
-@media (max-width: 1099px) {
+@container panel (max-width: 1359px) {
   #vista-licencias table.resp { min-width: 0; }
   #vista-licencias table.resp thead { display: none; }
   #vista-licencias table.resp,
@@ -921,6 +919,7 @@ td:has(.mono) .mono { margin-right: 6px; }
   #vista-licencias table.resp td[data-label="Clave"] { white-space: nowrap; }
   #vista-licencias table.resp td.acciones {
     display: block;
+    width: auto;
     text-align: left;
     padding-top: 12px;
   }
@@ -1064,7 +1063,6 @@ dialog h2 { margin-top: 0; }
   .btn-nuevo:hover,
   .login-acciones button:hover,
   #form-venta > button[type="submit"]:hover,
-  #btn-creada-entrar:hover,
   .aviso-vacio a:hover { translate: 0 -2px; }
   .metrica:hover, .app-card:hover { border-color: #d5d5dc; }
 }
@@ -1311,6 +1309,38 @@ dialog.ancho { width: min(720px, calc(100vw - 24px)); }
 .proy-form label { margin: 0; }
 .proy-form textarea { min-height: 72px; }
 .proy-form .ayuda { margin: 0; font-size: .8125rem; }
+
+.check-opcion {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  background: var(--tone);
+  border: 1px solid transparent;
+  border-radius: var(--control);
+  font-weight: 600;
+}
+.check-opcion:has(input:checked) {
+  background: var(--accent-soft);
+  border-color: #c9d6ff;
+}
+.check-opcion input {
+  width: 1.15rem;
+  min-width: 1.15rem;
+  min-height: 0;
+  margin-top: 3px;
+  accent-color: var(--accent);
+}
+.check-opcion span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.check-opcion small {
+  font-weight: 400;
+  color: var(--muted);
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+#dialogo-cuerpo > #btn-copiar-clave { width: 100%; }
+#rec-email-box label { margin: 0; }
 
 @media (max-width: 520px) {
   .proy-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }

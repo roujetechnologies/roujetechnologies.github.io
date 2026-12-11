@@ -2,12 +2,13 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self' https://ubjcorwychblpbjxulwh.supabase.co wss://ubjcorwychblpbjxulwh.supabase.co; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#f5f5f7">
 <title>Panel Rouje Technologies</title>
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="admin.css?v=20">
+<link rel="stylesheet" href="admin.css?v=22">
 </head>
 <body>
 <div id="pantalla-carga" class="puerta"><p>Cargando…</p></div>
@@ -15,7 +16,7 @@
 <div id="pantalla-login" class="puerta" hidden>
   <form id="form-login" class="tarjeta estrecha">
     <h1>Panel Rouje Technologies</h1>
-    <p class="ayuda">Escribe tu correo y contraseña. Luego entra o crea la cuenta.</p>
+    <p class="ayuda">Escribe el correo y la contraseña de administrador.</p>
     <label>Correo
       <input id="login-email" name="email" type="email" autocomplete="username" inputmode="email" required>
     </label>
@@ -31,22 +32,8 @@
     <p id="login-msg" class="aviso" role="alert" hidden></p>
     <div class="login-acciones">
       <button id="btn-entrar" type="submit">Entrar</button>
-      <button id="btn-alta" type="button" class="secundario">Crear cuenta</button>
     </div>
   </form>
-</div>
-
-<div id="pantalla-creada" class="puerta" hidden>
-  <div class="tarjeta estrecha exito" role="status">
-    <h1>Tu cuenta fue creada</h1>
-    <p>Enviamos un correo a <b id="creada-correo"></b>.</p>
-    <ol>
-      <li>Abre ese correo y confirma la cuenta.</li>
-      <li>Vuelve a este panel y pulsa Entrar.</li>
-    </ol>
-    <p class="ayuda">Si no llega en unos minutos, revisa el spam.</p>
-    <button id="btn-creada-entrar" type="button">Ir a entrar</button>
-  </div>
 </div>
 
 <div id="pantalla-clave" class="puerta" hidden>
@@ -80,12 +67,9 @@
 <div id="pantalla-denegado" class="puerta" hidden>
   <div class="tarjeta estrecha">
     <h1>Sin acceso</h1>
-    <p>Esta cuenta no es administradora. Agrega este usuario a <b>public.admins</b>:</p>
-    <p id="denegado-id" class="clave-box"></p>
-    <p id="denegado-extra" class="ayuda" hidden></p>
+    <p>Esta cuenta no tiene permisos de administrador.</p>
     <div class="fila-botones">
-      <button id="btn-copiar-id" type="button">Copiar</button>
-      <button id="btn-salir-denegado" type="button" class="secundario">Salir</button>
+      <button id="btn-salir-denegado" type="button">Salir</button>
     </div>
   </div>
 </div>
@@ -104,24 +88,14 @@
             <svg class="flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
           <div class="grupo-links" id="grupo-licencias">
-            <nav id="nav" aria-label="Licencias">
+            <nav id="nav" aria-label="Secciones del panel">
               <a href="#inicio">Inicio</a>
-              <a href="#apps">Apps</a>
-              <a href="#clientes">Clientes</a>
+              <a href="#registros">Registros <span id="badge-registros" class="aviso-num cero">0</span></a>
               <a href="#venta">Nueva venta</a>
               <a href="#licencias">Licencias</a>
+              <a href="#clientes">Clientes</a>
+              <a href="#apps">Apps</a>
               <a href="#proyectos">Proyectos</a>
-              <a href="#registros">Registros <span id="badge-registros" class="aviso-num" hidden>0</span></a>
-            </nav>
-          </div>
-        </div>
-        <div class="grupo" data-grupo="sitio">
-          <button type="button" class="grupo-btn" aria-expanded="true" aria-controls="grupo-sitio">
-            <span>Sitio</span>
-            <svg class="flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <div class="grupo-links" id="grupo-sitio">
-            <nav id="nav-sitio" aria-label="Sitio">
               <a href="#visitas">Visitas</a>
             </nav>
           </div>
@@ -168,6 +142,6 @@
 </dialog>
 
 <div id="toasts" aria-live="polite"></div>
-<script type="module" src="admin.js?v=22"></script>
+<script type="module" src="admin.js?v=23"></script>
 </body>
 </html>
