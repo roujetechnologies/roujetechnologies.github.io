@@ -1,97 +1,85 @@
-// Rouje Technologies® — shot swap, menu, mail, scroll reveal.
+// Rouje Technologies® — catalog, mail, and the phone menu. Content stays visible without this file.
 (() => {
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  const apps = ['procesa', 'nexora', 'cortostudio', 'misfinanzas', 'shortmaker'];
+  const links = document.querySelectorAll('.index a');
 
-  document.querySelectorAll('.bento').forEach((show) => {
-    const shot = show.querySelector('.phone img');
-    const btns = [...show.querySelectorAll('.feat')];
-    if (!shot || !btns.length) return;
-    let gen = 0;
-    btns.forEach((b) => b.addEventListener('click', () => {
-      if (b.getAttribute('aria-pressed') === 'true') return;
-      const my = ++gen;
-      const apply = () => {
-        btns.forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
-        if (b.dataset.shot) shot.src = b.dataset.shot;
-        if (b.dataset.alt) shot.alt = b.dataset.alt;
-      };
-      const rect = shot.getBoundingClientRect();
-      if (rect.bottom < 72 || rect.top > innerHeight - 72) {
-        const frame = shot.closest('.phone');
-        if (frame) frame.scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'nearest' });
-      }
-      if (reduce.matches) {
-        apply();
-        return;
-      }
-      if (b.dataset.shot) {
-        const preload = new Image();
-        preload.src = b.dataset.shot;
-      }
-      let settled = false;
-      const done = (ev) => {
-        if (settled || my !== gen) return;
-        if (ev && ev.propertyName && ev.propertyName !== 'opacity') return;
-        settled = true;
-        shot.removeEventListener('transitionend', done);
-        apply();
-        requestAnimationFrame(() => { if (my === gen) shot.classList.remove('is-leaving'); });
-      };
-      shot.classList.remove('is-leaving');
-      void shot.offsetWidth;
-      shot.addEventListener('transitionend', done);
-      shot.classList.add('is-leaving');
-      setTimeout(done, 420);
-    }));
+  const currentApp = () => {
+    const id = (location.hash || '').replace('#', '');
+    return apps.includes(id) ? id : 'procesa';
+  };
+
+  const markCurrent = () => {
+    const id = currentApp();
+    links.forEach((a) => {
+      if (a.getAttribute('href') === '#' + id) a.setAttribute('aria-current', 'true');
+      else a.removeAttribute('aria-current');
+    });
+  };
+
+  if (links.length) {
+    markCurrent();
+    window.addEventListener('hashchange', markCurrent);
+  }
+
+  document.querySelectorAll('.sheet').forEach((sheet) => {
+    const img = sheet.querySelector('.shot-img');
+    const btns = [...sheet.querySelectorAll('.shot')];
+    if (!img || !btns.length) return;
+    let token = 0;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    btns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.getAttribute('aria-pressed') === 'true') return;
+        if (!btn.dataset.shot) return;
+        const my = ++token;
+        btns.forEach((item) => item.setAttribute('aria-pressed', item === btn ? 'true' : 'false'));
+        const swap = () => {
+          if (my !== token) return;
+          const next = new Image();
+          let applied = false;
+          const apply = () => {
+            if (applied || my !== token) return;
+            applied = true;
+            if (btn.dataset.w) img.width = Number(btn.dataset.w);
+            if (btn.dataset.h) img.height = Number(btn.dataset.h);
+            img.src = btn.dataset.shot;
+            if (btn.dataset.alt) img.alt = btn.dataset.alt;
+            img.classList.remove('is-fading');
+          };
+          next.onload = apply;
+          next.onerror = apply;
+          next.src = btn.dataset.shot;
+          if (next.complete) apply();
+        };
+        if (reduce) { swap(); return; }
+        img.classList.add('is-fading');
+        window.setTimeout(swap, 180);
+      });
+    });
   });
 
   const form = document.querySelector('.composer');
-  if (form) form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const box = form.querySelector('textarea');
-    const body = box.value.trim();
-    if (!body) { box.focus(); return; }
-    location.href = 'mailto:roujetechnologies@gmail.com?subject=' + encodeURIComponent('Contacto desde la web de Rouje Technologies') + '&body=' + encodeURIComponent(body);
-  });
-
-  const toggle = document.getElementById('nav-toggle');
-  const menuText = document.querySelector('.menu .sr');
-  const setMenu = () => {
-    if (!toggle || !menuText) return;
-    menuText.textContent = toggle.checked ? 'Cerrar menú' : 'Menú';
-  };
-  if (toggle) {
-    toggle.addEventListener('change', setMenu);
-    document.querySelectorAll('#nav a').forEach((a) => a.addEventListener('click', () => {
-      toggle.checked = false;
-      setMenu();
-    }));
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && toggle.checked) {
-        toggle.checked = false;
-        setMenu();
+  if (form) {
+    form.addEventListener('submit', (event) => {
+      const box = form.querySelector('textarea');
+      if (!box) return;
+      const body = box.value.trim();
+      if (!body) {
+        event.preventDefault();
+        box.focus();
+        return;
       }
-    });
-    document.addEventListener('click', (e) => {
-      if (!toggle.checked) return;
-      if (e.target.closest && e.target.closest('.bar')) return;
-      toggle.checked = false;
-      setMenu();
+      event.preventDefault();
+      location.href = 'mailto:roujetechnologies@gmail.com?subject='
+        + encodeURIComponent('Contacto desde la web de Rouje Technologies')
+        + '&body=' + encodeURIComponent(body);
     });
   }
 
-  if (!reduce.matches && 'IntersectionObserver' in window) {
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        entry.target.classList.add('in');
-        io.unobserve(entry.target);
-      });
-    }, { threshold: 0.12 });
-    document.querySelectorAll('.bento').forEach((el) => {
-      if (el.getBoundingClientRect().top <= innerHeight * 0.92) return;
-      el.classList.add('pre');
-      io.observe(el);
+  const menu = document.querySelector('.menu');
+  if (menu) {
+    menu.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', () => { menu.open = false; });
     });
   }
 })();
