@@ -39,6 +39,8 @@ const state = {
 let filtroClienteApp = '';
 let fichaClienteId = null;
 let periodoVisitas = 30;
+let ocultarRuido = true;
+try { if (sessionStorage.getItem('rouje-ocultar-ruido') === '0') ocultarRuido = false; } catch { /* sin almacenamiento */ }
 const filtros = { texto: '', estado: '', plazo: '' };
 const MENU_KEY = 'rouje-menu-abierto';
 let vista = 'inicio';
@@ -492,6 +494,16 @@ function mostrarDenegado() {
   pantalla('denegado');
 }
 
+function verNavActual() {
+  const nav = document.querySelector('#nav');
+  const a = nav && nav.querySelector('a[aria-current="page"]');
+  if (!nav || !a || window.innerWidth > 800) return;
+  const margen = 12;
+  const nr = nav.getBoundingClientRect();
+  const ar = a.getBoundingClientRect();
+  if (ar.left < nr.left + margen) nav.scrollLeft -= (nr.left + margen) - ar.left;
+  else if (ar.right > nr.right - margen) nav.scrollLeft += ar.right - (nr.right - margen);
+}
 function mostrarVista(nombre, forzar) {
   const next = VISTAS.includes(nombre) ? nombre : 'inicio';
   const misma = next === vista && vistaPintada === next;
@@ -499,8 +511,11 @@ function mostrarVista(nombre, forzar) {
   for (const v of VISTAS) {
     $('#vista-' + v).hidden = v !== vista;
     document.querySelectorAll(`.menu a[href="#${v}"]`).forEach((a) => {
-      if (v === vista) a.setAttribute('aria-current', 'page');
-      else a.removeAttribute('aria-current');
+      if (v === vista) {
+        a.setAttribute('aria-current', 'page');
+        verNavActual();
+        requestAnimationFrame(verNavActual);
+      } else a.removeAttribute('aria-current');
     });
   }
   if (!forzar && misma && $('#vista-' + vista).childElementCount) return;
@@ -610,6 +625,183 @@ function resumen() {
   })() };
 }
 
+const enteroFmt = new Intl.NumberFormat('es-PE');
+function entero(n) { return enteroFmt.format(Number(n) || 0); }
+function mismoMonto(a, b) {
+  if (a == null || b == null) return false;
+  return Math.round(Number(a) * 100) === Math.round(Number(b) * 100);
+}
+function techoLindo(max) {
+  if (max <= 0) return 4;
+  const exp = Math.pow(10, Math.floor(Math.log10(max)));
+  const n = max / exp;
+  const nice = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10;
+  return nice * exp;
+}
+function pathSuave(pts) {
+  if (pts.length < 2) return '';
+  let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i];
+    const b = pts[i + 1];
+    const mx = (a.x + b.x) / 2;
+    d += ` C ${mx.toFixed(1)} ${a.y.toFixed(1)}, ${mx.toFixed(1)} ${b.y.toFixed(1)}, ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+  }
+  return d;
+}
+let tipEl = null;
+function tooltip() {
+  if (tipEl) return tipEl;
+  tipEl = document.createElement('div');
+  tipEl.className = 'tip';
+  tipEl.hidden = true;
+  document.body.appendChild(tipEl);
+  return tipEl;
+}
+function mostrarTip(html, x, y) {
+  const t = tooltip();
+  t.innerHTML = html;
+  t.hidden = false;
+  const w = t.offsetWidth;
+  const h = t.offsetHeight;
+  let left = x + 14;
+  let top = y + 16;
+  if (left + w > window.innerWidth - 8) left = x - w - 14;
+  if (top + h > window.innerHeight - 8) top = y - h - 12;
+  t.style.left = Math.max(8, left) + 'px';
+  t.style.top = Math.max(8, top) + 'px';
+}
+function ocultarTip() { if (tipEl) tipEl.hidden = true; }
+function enlazarTips(root) {
+  if (!root) return;
+  root.querySelectorAll('[data-tip]').forEach((el) => {
+    const show = (ev) => {
+      const p = ev.touches ? ev.touches[0] : ev;
+      const x = p.clientX ?? el.getBoundingClientRect().left;
+      const y = p.clientY ?? el.getBoundingClientRect().bottom;
+      mostrarTip(el.getAttribute('data-tip'), x, y);
+    };
+    el.addEventListener('pointerenter', show);
+    el.addEventListener('pointermove', show);
+    el.addEventListener('pointerdown', show);
+    el.addEventListener('pointerleave', ocultarTip);
+    el.addEventListener('focus', () => {
+      const r = el.getBoundingClientRect();
+      mostrarTip(el.getAttribute('data-tip'), r.left + 8, r.bottom);
+    });
+    el.addEventListener('blur', ocultarTip);
+  });
+}
+document.addEventListener('pointerdown', (ev) => {
+  if (!ev.target.closest('[data-tip]')) ocultarTip();
+});
+function htmlTip(titulo, detalle) {
+  return `<b>${esc(titulo)}</b><span>${esc(detalle)}</span>`;
+}
+function htmlTendencia(puntos, { aria, formato, vacio, moneda }) {
+  const hay = puntos.some((p) => p.valor > 0);
+  if (!hay) return `<div class="grafico grafico-vacio"><p class="vacio marco">${esc(vacio)}</p></div>`;
+  const w = 640;
+  const h = 232;
+  const padL = moneda ? 92 : 36;
+  const padR = 28;
+  const padT = 16;
+  const padB = 28;
+  const techo = techoLindo(Math.max(...puntos.map((p) => p.valor)));
+  const innerW = w - padL - padR;
+  const innerH = h - padT - padB;
+  const n = puntos.length;
+  const xDe = (i) => padL + (n === 1 ? innerW / 2 : (i / (n - 1)) * innerW);
+  const yDe = (v) => padT + innerH - (v / techo) * innerH;
+  const pts = puntos.map((p, i) => ({ ...p, x: xDe(i), y: yDe(p.valor) }));
+  const linea = n === 1 ? '' : pathSuave(pts);
+  const base = padT + innerH;
+  const area = n > 1 ? `${linea} L ${pts[n - 1].x.toFixed(1)} ${base} L ${pts[0].x.toFixed(1)} ${base} Z` : '';
+  const ticks = [0, techo / 2, techo];
+  const grid = ticks.map((v) => {
+    const y = yDe(v);
+    const etiqueta = formato(v);
+    return `<line x1="${padL}" x2="${w - padR}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#ececef" stroke-width="1"></line>
+      <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end">${esc(etiqueta)}</text>`;
+  }).join('');
+  const paso = n <= 8 ? 1 : n <= 16 ? 2 : n <= 31 ? 5 : 15;
+  const labels = pts.map((p, i) => {
+    if (i !== 0 && i !== n - 1 && i % paso !== 0) return '';
+    const anchor = i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle';
+    return `<text class="eje-x" x="${p.x.toFixed(1)}" y="${h - 8}" text-anchor="${anchor}">${esc(p.etiqueta)}</text>`;
+  }).join('');
+  const slot = n === 1 ? 28 : innerW / (n - 1);
+  const marca = pts.map((p) => {
+    const tip = htmlTip(p.titulo || p.etiqueta, formato(p.valor));
+    const hw = Math.max(12, Math.min(28, slot / 2));
+    return `<rect class="hit" tabindex="0" role="img" data-tip="${esc(tip)}" x="${(p.x - hw).toFixed(1)}" y="${padT}" width="${(hw * 2).toFixed(1)}" height="${innerH}"></rect>
+      <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.valor ? 3.5 : 2}"></circle>`;
+  }).join('');
+  const trazo = linea
+    ? `<path class="area" d="${area}"></path><path class="linea" d="${linea}"></path>`
+    : '';
+  return `<div class="grafico"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(aria)}">${grid}${trazo}${marca}${labels}</svg></div>`;
+}
+function htmlBarras(items, vacio) {
+  const lista = (items || []).filter((i) => i && i.n > 0);
+  if (!lista.length) return `<div class="bloque-vacio"><p>${esc(vacio)}</p></div>`;
+  const total = lista.reduce((s, i) => s + i.n, 0) || 1;
+  return `<div class="barras">${lista.map((i) => {
+    const pct = Math.round((i.n / total) * 1000) / 10;
+    const pctTxt = Number.isInteger(pct) ? String(pct) : pct.toFixed(1);
+    const ancho = Math.max(4, pct);
+    const tip = htmlTip(i.label, `${entero(i.n)} · ${pctTxt}%`);
+    return `<div class="barra-fila" tabindex="0" data-tip="${esc(tip)}">
+      <span class="barra-nombre">${esc(i.label)}</span>
+      <span class="barra-pista" aria-hidden="true"><span style="width:${ancho.toFixed(1)}%"></span></span>
+      <span class="barra-num">${esc(entero(i.n))}<small>${esc(pctTxt)}%</small></span>
+    </div>`;
+  }).join('')}</div>`;
+}
+function puntosIngresos() {
+  const hoy = new Date();
+  const puntos = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(hoy.getFullYear(), hoy.getMonth() - i, 1);
+    const inicio = isoHoy(new Date(d.getFullYear(), d.getMonth(), 1));
+    const fin = isoHoy(new Date(d.getFullYear(), d.getMonth() + 1, 0));
+    let etiqueta = d.toLocaleDateString('es-PE', { month: 'short' }).replace('.', '');
+    etiqueta = etiqueta.charAt(0).toUpperCase() + etiqueta.slice(1);
+    puntos.push({ inicio, fin, etiqueta, titulo: etiqueta, valor: 0 });
+  }
+  const ventasMap = ventaPorId();
+  const sumar = (fecha, monto) => {
+    if (!fecha) return;
+    const iso = String(fecha).slice(0, 10);
+    const p = puntos.find((x) => iso >= x.inicio && iso <= x.fin);
+    if (p) p.valor += Number(monto) || 0;
+  };
+  for (const v of state.ventas) sumar(v.fecha_venta, v.precio);
+  for (const r of state.renovaciones) {
+    const lic = state.licencias.find((l) => l.id === r.licencia_id);
+    const v = lic && ventasMap.get(lic.venta_id);
+    if (v) sumar(r.fecha, r.monto);
+  }
+  return puntos;
+}
+function puntosLicencias() {
+  const c = { vigentes: 0, pronto: 0, vencidas: 0, suspendidas: 0, revocadas: 0 };
+  for (const f of fichas()) {
+    if (f.lic.estado === 'revocada') c.revocadas += 1;
+    else if (f.lic.estado === 'suspendida') c.suspendidas += 1;
+    else if (f.dias != null && f.dias < 0) c.vencidas += 1;
+    else if (f.dias != null && f.dias <= 15) c.pronto += 1;
+    else c.vigentes += 1;
+  }
+  return [
+    { label: 'Vigentes', n: c.vigentes },
+    { label: 'Por vencer', n: c.pronto },
+    { label: 'Vencidas', n: c.vencidas },
+    { label: 'Suspendidas', n: c.suspendidas },
+    { label: 'Revocadas', n: c.revocadas }
+  ];
+}
+
 function renderInicio() {
   const r = resumen();
   const { pronto, vencidas } = alertas();
@@ -632,12 +824,28 @@ function renderInicio() {
   };
   const vacio = !pronto.length && !vencidas.length
     ? '<p class="vacio">No hay licencias por vencer ni vencidas.</p>' : '';
-  $('#vista-inicio').innerHTML = `
+  const vista = $('#vista-inicio');
+  vista.innerHTML = `
     <h1>Inicio</h1>
     <p class="ayuda">Ventas del mes y licencias que vencen pronto.</p>
     <div class="metricas">
       <article class="metrica"><span>${esc(r.etiqueta)}</span><strong>${esc(pen(r.mes))}</strong></article>
       <article class="metrica"><span>Total vendido</span><strong>${esc(pen(r.total))}</strong></article>
+    </div>
+    <div class="paneles">
+      <section class="panel-grafico">
+        <h2>Ingresos</h2>
+        ${htmlTendencia(puntosIngresos(), {
+          aria: 'Ingresos de los últimos 6 meses',
+          formato: (v) => pen(v),
+          vacio: 'Todavía no hay ingresos en estos meses.',
+          moneda: true
+        })}
+      </section>
+      <section class="panel-grafico">
+        <h2>Licencias</h2>
+        ${htmlBarras(puntosLicencias(), 'Todavía no hay licencias.')}
+      </section>
     </div>
     <h2>Por app</h2>
     ${r.lista.length ? `<div class="tabla-wrap"><table class="resp">
@@ -648,7 +856,7 @@ function renderInicio() {
     ${bloque(vencidas, 'rojo', 'Vencidas')}
     ${bloque(pronto, 'ambar', 'Vencen en 15 días o menos')}
     ${vacio}`;
-  $('#vista-inicio').querySelectorAll('[data-ir]').forEach((btn) => {
+  vista.querySelectorAll('[data-ir]').forEach((btn) => {
     btn.addEventListener('click', () => {
       filtros.texto = btn.getAttribute('data-ir');
       filtros.estado = '';
@@ -657,6 +865,7 @@ function renderInicio() {
       else mostrarVista('licencias');
     });
   });
+  enlazarTips(vista);
 }
 
 function alertas() {
@@ -909,6 +1118,7 @@ function abrirFichaCliente(id) {
         : '';
       const renovar = f.lic.estado === 'revocada' ? '' : `<button type="button" class="chico" data-renovar="${esc(f.lic.id)}">Renovar</button>`;
       const suspender = f.lic.estado === 'activa' ? `<button type="button" class="secundario chico" data-suspender="${esc(f.lic.id)}">Suspender</button>` : '';
+      const reactivar = f.lic.estado === 'suspendida' ? `<button type="button" class="secundario chico" data-reactivar="${esc(f.lic.id)}">Reactivar</button>` : '';
       const revocar = f.lic.estado === 'revocada' ? '' : `<button type="button" class="peligro chico" data-revocar="${esc(f.lic.id)}">Revocar</button>`;
       const planBtn = appUsaPlanes(f.v.app_id) && f.lic.estado !== 'revocada'
         ? `<button type="button" class="secundario chico" data-plan="${esc(f.lic.id)}">Plan</button>`
@@ -920,7 +1130,7 @@ function abrirFichaCliente(id) {
         <p><b>Inicio</b><br>${esc(fechaCorta(f.lic.fecha_inicio))}</p>
         <p><b>Vencimiento</b><br>${esc(f.lic.fecha_vencimiento ? fechaCorta(f.lic.fecha_vencimiento) : 'Sin vencimiento')} · ${esc(textoDias(f.dias))}</p>
         <p><b>Cuenta</b><br>${esc(textoCuenta(f.lic))}</p>
-        <div class="acciones">${planBtn}${renovar}${suspender}${revocar}</div>
+        <div class="acciones">${planBtn}${renovar}${suspender}${reactivar}${revocar}</div>
       </article>`;
     }).join('') : '<p class="vacio">No hay licencias de esta app.</p>';
     return `<section class="ficha-app"><h3>${esc(app.nombre)}</h3>${items}</section>`;
@@ -951,6 +1161,9 @@ function abrirFichaCliente(id) {
   });
   root.querySelectorAll('[data-suspender]').forEach((btn) => {
     btn.addEventListener('click', () => cambiarEstado(btn.getAttribute('data-suspender'), 'suspendida'));
+  });
+  root.querySelectorAll('[data-reactivar]').forEach((btn) => {
+    btn.addEventListener('click', () => cambiarEstado(btn.getAttribute('data-reactivar'), 'activa'));
   });
   root.querySelectorAll('[data-revocar]').forEach((btn) => {
     btn.addEventListener('click', () => cambiarEstado(btn.getAttribute('data-revocar'), 'revocada'));
@@ -1016,7 +1229,8 @@ function renderVenta() {
     <h1>Nueva venta</h1>
     <p class="ayuda">Elige app, cliente y tipo de venta. Al guardar se crea la clave para copiar.</p>
     ${listo ? '' : '<div class="aviso-vacio"><p><b>Antes de vender, crea un cliente.</b></p><p>También hace falta una app. El formulario aparece cuando existan las dos.</p><a href="#clientes">Ir a Clientes</a></div>'}
-    <form id="form-venta" class="tarjeta" ${listo ? '' : 'hidden'}>
+    <div class="venta-layout" ${listo ? '' : 'hidden'}>
+    <form id="form-venta" class="tarjeta">
       <div class="fila-venta-datos">
         <label>App que vendes <select name="app_id" required>${apps}</select></label>
         <label>Cliente <select name="cliente_id" required>${clientes}</select></label>
@@ -1041,27 +1255,36 @@ function renderVenta() {
         </fieldset>
         <label id="campo-fecha">Fecha de vencimiento <input type="date" name="fecha_vencimiento"></label>
       </div>
-      ${htmlOpcionesPrecio('precio-modo', { monto: montoInicial, etiqueta: sugInicial.etiqueta, mostrarApp: sugInicial.mostrarApp })}
-      <p id="venta-sugerido" class="ayuda"${sugInicial.texto ? '' : ' hidden'}>${esc(sugInicial.texto || '')}</p>
-      <div class="grid-2">
-        <label>Precio en soles <input name="precio" type="number" min="0" step="0.01" inputmode="decimal" required placeholder="Escribe el precio" value="${montoInicial != null ? Number(montoInicial).toFixed(2) : ''}"></label>
-        <label>Fecha de la venta <input name="fecha_venta" type="date" required></label>
-      </div>
+      <label>Precio en soles <input name="precio" type="number" min="0" step="0.01" inputmode="decimal" required placeholder="Escribe el precio" value="${montoInicial != null ? Number(montoInicial).toFixed(2) : ''}"></label>
+      <p id="venta-sugerido" class="ayuda nota-precio" hidden></p>
+      <button type="button" id="usar-sugerido" class="enlace-sugerido" hidden>Usar precio sugerido</button>
+      <label>Fecha de la venta <input name="fecha_venta" type="date" required></label>
       <label>Notas, opcional <textarea name="notas" rows="2" placeholder="Algo que quieras recordar de esta venta"></textarea></label>
-      <button type="submit">Guardar y generar clave</button>
-    </form>`;
+    </form>
+    <aside class="venta-resumen" aria-live="polite">
+      <h2>Resumen</h2>
+      <dl>
+        <div><dt>App</dt><dd id="res-app">—</dd></div>
+        <div><dt>Cliente</dt><dd id="res-cli">—</dd></div>
+        <div><dt>Modalidad</dt><dd id="res-mod">—</dd></div>
+        <div><dt>Fecha de vencimiento</dt><dd id="res-vence">—</dd></div>
+      </dl>
+      <div class="res-total">
+        <span>Total</span>
+        <strong id="res-total">—</strong>
+      </div>
+      <button type="submit" form="form-venta">Guardar y generar clave</button>
+    </aside>
+    </div>`;
   const form = $('#form-venta');
   if (!form) return;
   form.fecha_venta.value = isoHoy();
   const inputPrecio = form.precio;
   const nota = $('#venta-sugerido');
+  const linkSug = $('#usar-sugerido');
   const cajaPlan = $('#bloque-plan-venta');
   let tocado = false;
-  inputPrecio.addEventListener('input', () => {
-    tocado = true;
-    const radio = form.querySelector('input[name="precio-modo"]');
-    if (radio) radio.checked = false;
-  });
+  inputPrecio.addEventListener('input', () => { tocado = true; });
   const duracionActual = () => (form.modalidad.value === 'venta_total' ? 'total' : form.duracion.value);
   const sugerido = () => sugeridoPrecioApp(form.app_id.value, {
     planId: form.querySelector('input[name="plan-venta"]:checked')?.value,
@@ -1078,37 +1301,77 @@ function renderVenta() {
     form.fecha_vencimiento.required = !total && porFecha;
     if (cajaPlan) cajaPlan.hidden = !appUsaPlanes(form.app_id.value);
   };
-  const refrescarPrecio = (porChip) => {
+  const pintarNota = () => {
     const sug = sugerido();
-    const caja = form.querySelector('[data-ops-precio="precio-modo"]');
-    if (porChip) tocado = false;
-    pintarOpcionesPrecio(caja, 'precio-modo', {
-      monto: sug.monto,
-      etiqueta: sug.etiqueta,
-      marcar: !tocado && sug.monto != null
-    });
-    if (nota) {
-      nota.hidden = !sug.texto;
-      nota.textContent = sug.texto || '';
+    const escrito = precioEscrito(inputPrecio.value);
+    const difiere = tocado && sug.monto != null && !mismoMonto(escrito, sug.monto);
+    if (linkSug) linkSug.hidden = !difiere;
+    if (!nota) return;
+    if (difiere) {
+      nota.hidden = false;
+      nota.textContent = sug.texto || `${sug.etiqueta}: ${pen(sug.monto)}`;
+      return;
     }
-    if (!tocado) inputPrecio.value = sug.monto != null ? Number(sug.monto).toFixed(2) : '';
+    if (sug.monto == null && sug.texto) {
+      nota.hidden = false;
+      nota.textContent = sug.texto;
+      return;
+    }
+    nota.hidden = true;
+    nota.textContent = '';
   };
+  const pintarResumen = () => {
+    const app = state.apps.find((a) => a.id === form.app_id.value);
+    const cli = state.clientes.find((c) => c.id === form.cliente_id.value);
+    const totalVenta = form.modalidad.value === 'venta_total';
+    const planId = form.querySelector('input[name="plan-venta"]:checked')?.value;
+    const plan = appUsaPlanes(form.app_id.value) ? planPorId(planId, form.app_id.value) : null;
+    let mod = totalVenta ? 'Venta total' : 'Licencia';
+    if (!totalVenta && form.duracion.value !== 'fecha') {
+      const m = Number(form.duracion.value);
+      mod += ` · ${m} ${m === 1 ? 'mes' : 'meses'}`;
+    } else if (!totalVenta) mod += ' · fecha elegida';
+    if (plan) mod += ` · ${plan.nombre}`;
+    let vence = 'Sin vencimiento';
+    if (!totalVenta) {
+      const fechaVenta = form.fecha_venta.value || isoHoy();
+      if (form.duracion.value === 'fecha') vence = form.fecha_vencimiento.value ? fechaCorta(form.fecha_vencimiento.value) : 'Elige una fecha';
+      else vence = fechaCorta(sumarMeses(fechaVenta, Number(form.duracion.value) || 1));
+    }
+    const monto = precioEscrito(inputPrecio.value);
+    $('#res-app').textContent = app?.nombre || '—';
+    $('#res-cli').textContent = cli?.nombre || '—';
+    $('#res-mod').textContent = mod;
+    $('#res-vence').textContent = vence;
+    $('#res-total').textContent = monto == null ? '—' : pen(monto);
+  };
+  const refrescarPrecio = () => {
+    const sug = sugerido();
+    if (!tocado) inputPrecio.value = sug.monto != null ? Number(sug.monto).toFixed(2) : '';
+    pintarNota();
+    pintarResumen();
+  };
+  linkSug?.addEventListener('click', () => {
+    tocado = false;
+    refrescarPrecio();
+  });
+  form.addEventListener('input', () => { pintarNota(); pintarResumen(); });
   form.addEventListener('change', (e) => {
     const n = e.target.name;
     if (n === 'app_id') tocado = false;
     if (n === 'modalidad' || n === 'duracion' || n === 'app_id') sync();
-    if (n === 'precio-modo') refrescarPrecio(true);
-    else if (n === 'app_id' || n === 'plan-venta' || n === 'duracion' || n === 'modalidad') refrescarPrecio(false);
+    if (n === 'app_id' || n === 'plan-venta' || n === 'duracion' || n === 'modalidad') refrescarPrecio();
+    else { pintarNota(); pintarResumen(); }
   });
   form.addEventListener('submit', guardarVenta);
   sync();
-  refrescarPrecio(false);
+  refrescarPrecio();
 }
 
 async function guardarVenta(e) {
   e.preventDefault();
   const form = e.currentTarget;
-  const btn = form.querySelector('[type="submit"]');
+  const btn = form.querySelector('[type="submit"]') || document.querySelector('button[form="form-venta"]');
   const modalidad = form.modalidad.value;
   const fecha = form.fecha_venta.value;
   let vencimiento = null;
@@ -1475,11 +1738,61 @@ function sumarDias(iso, n) {
   return isoHoy(new Date(y, m - 1, d + n));
 }
 
+let cacheVisitas = null;
+let visitaToken = 0;
+
+function esRuidoServidor(pais) {
+  const p = String(pais || '').trim().toUpperCase();
+  return !p || p === 'US' || p === 'USA' || p === 'DESCONOCIDO';
+}
+function sumaVisitas(filas, desde, hasta) {
+  let n = 0;
+  for (const f of filas) {
+    const dia = String(f.dia).slice(0, 10);
+    if (dia >= desde && dia <= hasta) n += Number(f.vistas) || 0;
+  }
+  return n;
+}
+const NOMBRES_ORIGEN = {
+  tiktok: 'TikTok', instagram: 'Instagram', facebook: 'Facebook', whatsapp: 'WhatsApp',
+  youtube: 'YouTube', google: 'Google', directo: 'Directo'
+};
+const NOMBRES_DISP = { android: 'Android', iphone: 'iPhone', ipad: 'iPad', pc: 'PC' };
+const NOMBRES_CLIC = {
+  'abrir-nexora': 'Abrir NEXORA',
+  'descargar-procesa': 'Descargar APK',
+  'descargar-ingresa': 'Descargar Ingresa',
+  whatsapp: 'WhatsApp',
+  escribenos: 'Escríbenos',
+  contacto: 'Contacto'
+};
+function etiquetaMetrica(tipo, valor) {
+  const v = String(valor || '');
+  if (tipo === 'origen') return NOMBRES_ORIGEN[v] || v;
+  if (tipo === 'dispositivo') return NOMBRES_DISP[v] || v;
+  if (tipo === 'clic') return NOMBRES_CLIC[v] || v;
+  if (tipo === 'seccion') return ETIQUETAS_SECCION[v] || v;
+  return v;
+}
+function agruparMetrica(filas, tipo) {
+  const map = new Map();
+  for (const f of filas || []) {
+    if (f.tipo !== tipo) continue;
+    const valor = String(f.valor || '').trim();
+    if (!valor) continue;
+    map.set(valor, (map.get(valor) || 0) + (Number(f.cantidad) || 0));
+  }
+  return [...map.entries()]
+    .sort((a, b) => b[1] - a[1] || etiquetaMetrica(tipo, a[0]).localeCompare(etiquetaMetrica(tipo, b[0]), 'es'))
+    .map(([valor, n]) => ({ label: etiquetaMetrica(tipo, valor), n }));
+}
+
 function renderVisitas() {
   const sec = $('#vista-visitas');
   const periodos = [7, 30, 90].map((n) =>
     `<button type="button" data-dias="${n}" aria-pressed="${periodoVisitas === n ? 'true' : 'false'}">${n} días</button>`
   ).join('');
+  cacheVisitas = null;
   sec.innerHTML = `
     <h1>Visitas</h1>
     <p class="ayuda">Cuántas veces se abrió cada parte de la web de Rouje Technologies. No identifica a la persona.</p>
@@ -1497,123 +1810,146 @@ function renderVisitas() {
 async function pintarVisitas() {
   const caja = $('#cuerpo-visitas');
   if (!caja) return;
+  const token = ++visitaToken;
   try {
     const hoy = isoHoy();
-    const desde = sumarDias(hoy, 1 - periodoVisitas);
-    const { data, error } = await sb.from('visitas_diarias')
-      .select('dia, seccion, pais, departamento, vistas')
-      .gte('dia', desde)
-      .lte('dia', hoy)
-      .order('dia');
-    if (error) throw error;
-    caja.innerHTML = htmlVisitas(data || [], desde, hoy);
+    const desdePeriodo = sumarDias(hoy, 1 - periodoVisitas);
+    const desde30 = sumarDias(hoy, -29);
+    const desde = desdePeriodo < desde30 ? desdePeriodo : desde30;
+    const [diarias, metricas] = await Promise.all([
+      sb.from('visitas_diarias')
+        .select('dia, seccion, pais, departamento, vistas')
+        .gte('dia', desde)
+        .lte('dia', hoy)
+        .order('dia'),
+      sb.from('visitas_metricas_diarias')
+        .select('dia, tipo, valor, cantidad')
+        .gte('dia', desdePeriodo)
+        .lte('dia', hoy)
+    ]);
+    if (diarias.error) throw diarias.error;
+    if (token !== visitaToken) return;
+    cacheVisitas = {
+      filas: diarias.data || [],
+      metricas: metricas.error ? [] : (metricas.data || []),
+      errorMetricas: !!metricas.error,
+      desdePeriodo,
+      hoy
+    };
+    volcarVisitas();
   } catch (err) {
+    if (token !== visitaToken) return;
     caja.innerHTML = `<p class="aviso">${esc(errorTexto(err))}</p>`;
   }
 }
 
-function htmlVisitas(filas, desde, hoy) {
+function volcarVisitas() {
+  const caja = $('#cuerpo-visitas');
+  if (!caja || !cacheVisitas) return;
+  caja.innerHTML = htmlVisitas(cacheVisitas);
+  const toggle = $('#ocultar-ruido', caja);
+  if (toggle) {
+    toggle.checked = ocultarRuido;
+    toggle.addEventListener('change', () => {
+      ocultarRuido = toggle.checked;
+      try { sessionStorage.setItem('rouje-ocultar-ruido', ocultarRuido ? '1' : '0'); } catch { /* sin almacenamiento */ }
+      volcarVisitas();
+    });
+  }
+  enlazarTips(caja);
+}
+
+function htmlVisitas({ filas, metricas, errorMetricas, desdePeriodo, hoy }) {
   const dias = [];
-  for (let d = desde; d <= hoy; d = sumarDias(d, 1)) dias.push({ iso: d, total: 0 });
+  for (let d = desdePeriodo; d <= hoy; d = sumarDias(d, 1)) {
+    dias.push({
+      iso: d,
+      etiqueta: `${Number(d.slice(8))}/${Number(d.slice(5, 7))}`,
+      titulo: fechaCorta(d),
+      valor: 0
+    });
+  }
   const porDia = new Map(dias.map((x) => [x.iso, x]));
   const porSec = new Map();
   const porLugar = new Map();
-  let hoyTotal = 0;
+  const paises30 = new Set();
+  const desde7 = sumarDias(hoy, -6);
+  const desde30 = sumarDias(hoy, -29);
   for (const f of filas) {
     const dia = String(f.dia).slice(0, 10);
     const n = Number(f.vistas) || 0;
-    if (porDia.has(dia)) porDia.get(dia).total += n;
-    if (dia === hoy) hoyTotal += n;
-    porSec.set(f.seccion, (porSec.get(f.seccion) || 0) + n);
-    const lugar = `${String(f.pais || '').toUpperCase()}|${String(f.departamento || '').trim()}`;
-    porLugar.set(lugar, (porLugar.get(lugar) || 0) + n);
+    const ruido = esRuidoServidor(f.pais);
+    if (porDia.has(dia)) porDia.get(dia).valor += n;
+    if (dia >= desdePeriodo && dia <= hoy) {
+      porSec.set(f.seccion, (porSec.get(f.seccion) || 0) + n);
+      if (!(ocultarRuido && ruido)) {
+        const pais = nombrePais(f.pais);
+        const dep = String(f.departamento || '').trim() || 'Desconocido';
+        const key = `${pais} · ${dep}`;
+        porLugar.set(key, (porLugar.get(key) || 0) + n);
+      }
+    }
+    if (dia >= desde30 && dia <= hoy && !(ocultarRuido && ruido)) {
+      const codigo = String(f.pais || '').trim().toUpperCase();
+      if (codigo) paises30.add(codigo);
+    }
   }
-  const periodoTotal = dias.reduce((s, x) => s + x.total, 0);
-  const hay = periodoTotal > 0;
-  const desglose = [...porSec.entries()]
-    .sort((a, b) => b[1] - a[1] || String(ETIQUETAS_SECCION[a[0]] || a[0]).localeCompare(ETIQUETAS_SECCION[b[0]] || b[0], 'es'))
-    .map(([id, n]) => `<tr>
-      <td data-label="Sección">${esc(ETIQUETAS_SECCION[id] || id)}</td>
-      <td data-label="App">${esc(APP_DE_SECCION[id] || '—')}</td>
-      <td class="num" data-label="Visitas">${n}</td>
-    </tr>`).join('');
-  const porApp = new Map(ORDEN_APPS.map((a) => [a, 0]));
+  const lugares = [...porLugar.entries()]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es'))
+    .map(([label, n]) => ({ label, n }));
+  const porApp = new Map();
   for (const [id, n] of porSec) {
     const app = APP_DE_SECCION[id] || 'Página Rouje';
     porApp.set(app, (porApp.get(app) || 0) + n);
   }
-  const filasApp = [...porApp.entries()].map(([app, n]) => `<tr>
-      <td data-label="App">${esc(app)}</td>
-      <td class="num" data-label="Visitas">${n}</td>
-    </tr>`).join('');
-  const filasLugar = [...porLugar.entries()]
-    .map(([k, n]) => {
-      const [pais, dep] = k.split('|');
-      return { pais: nombrePais(pais), dep: dep || 'Desconocido', n };
-    })
-    .sort((a, b) => b.n - a.n || a.pais.localeCompare(b.pais, 'es') || a.dep.localeCompare(b.dep, 'es'))
-    .map((x) => `<tr>
-      <td data-label="País">${esc(x.pais)}</td>
-      <td data-label="Departamento">${esc(x.dep)}</td>
-      <td class="num" data-label="Visitas">${x.n}</td>
-    </tr>`).join('');
+  const apps = ORDEN_APPS
+    .map((nombre) => ({ label: nombre, n: porApp.get(nombre) || 0 }))
+    .concat([...porApp.keys()].filter((n) => !ORDEN_APPS.includes(n)).map((nombre) => ({ label: nombre, n: porApp.get(nombre) || 0 })));
+  const secciones = [...porSec.entries()]
+    .sort((a, b) => b[1] - a[1] || String(ETIQUETAS_SECCION[a[0]] || a[0]).localeCompare(ETIQUETAS_SECCION[b[0]] || b[0], 'es'))
+    .map(([id, n]) => ({ label: ETIQUETAS_SECCION[id] || id, n }));
+  const bloque = (titulo, tipo, vacio) => `<section class="bloque-metrica"><h2>${titulo}</h2>${htmlBarras(agruparMetrica(metricas, tipo), vacio)}</section>`;
   return `
-    <div class="metricas">
-      <article class="metrica"><span>Hoy</span><strong>${hoyTotal}</strong></article>
-      <article class="metrica"><span>En estos ${periodoVisitas} días</span><strong>${periodoTotal}</strong></article>
+    <div class="metricas cuatro">
+      <article class="metrica"><span>Hoy</span><strong>${entero(sumaVisitas(filas, hoy, hoy))}</strong></article>
+      <article class="metrica"><span>Últimos 7 días</span><strong>${entero(sumaVisitas(filas, desde7, hoy))}</strong></article>
+      <article class="metrica"><span>Últimos 30 días</span><strong>${entero(sumaVisitas(filas, desde30, hoy))}</strong></article>
+      <article class="metrica"><span>Países</span><strong>${entero(paises30.size)}</strong></article>
     </div>
     <h2>Por día</h2>
-    ${hay ? '' : '<p class="grafico-nota">Todavía no hay visitas en este periodo.</p>'}
-    ${graficoVisitas(dias)}
-    <h2>Por app</h2>
-    ${hay ? `<div class="tabla-wrap"><table class="resp">
-      <thead><tr><th>App</th><th class="num">Visitas</th></tr></thead>
-      <tbody>${filasApp}</tbody>
-    </table></div>` : '<div class="tabla-wrap"><p class="vacio marco">Todavía no hay visitas.</p></div>'}
-    <h2>Por sección</h2>
-    ${hay ? `<div class="tabla-wrap"><table class="resp">
-      <thead><tr><th>Sección</th><th>App</th><th class="num">Visitas</th></tr></thead>
-      <tbody>${desglose}</tbody>
-    </table></div>` : '<div class="tabla-wrap"><p class="vacio marco">Todavía no hay visitas.</p></div>'}
-    <h2>Por país / departamento</h2>
-    ${hay ? `<div class="tabla-wrap"><table class="resp">
-      <thead><tr><th>País</th><th>Departamento</th><th class="num">Visitas</th></tr></thead>
-      <tbody>${filasLugar}</tbody>
-    </table></div>
-    <p class="ayuda">El país es casi siempre exacto. El departamento es aproximado: depende de la compañía de internet. Las visitas de antes de este cambio salen como «Desconocido».</p>` : '<div class="tabla-wrap"><p class="vacio marco">Todavía no hay visitas.</p></div>'}`;
-}
-
-function graficoVisitas(dias) {
-  const w = 720, h = 220, padL = 36, padR = 10, padT = 16, padB = 32;
-  const max = Math.max(0, ...dias.map((d) => d.total));
-  const techo = max === 0 ? 4 : max;
-  const innerW = w - padL - padR;
-  const innerH = h - padT - padB;
-  const n = dias.length;
-  const gap = n > 60 ? 1 : n > 20 ? 2 : 4;
-  const slot = innerW / n;
-  const bw = Math.max(2, slot - gap);
-  const yDe = (v) => padT + innerH - (techo ? (v / techo) * innerH : 0);
-  const ticks = max === 0 ? [0, techo] : [...new Set([0, Math.round(techo / 2), techo])];
-  const grid = ticks.map((v) => {
-    const y = yDe(v);
-    return `<line x1="${padL}" x2="${w - padR}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#e6e9f0" stroke-width="1"></line>
-      <text x="${padL - 6}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#5e6675" font-size="11">${v}</text>`;
-  }).join('');
-  const bars = dias.map((d, i) => {
-    const x = padL + i * slot + (slot - bw) / 2;
-    const bh = techo ? (d.total / techo) * innerH : 0;
-    const y = padT + innerH - bh;
-    return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(bh, d.total ? 1.5 : 0).toFixed(1)}" fill="${d.total ? '#2b5cff' : 'transparent'}" rx="2"><title>${esc(fechaCorta(d.iso))}: ${d.total}</title></rect>`;
-  }).join('');
-  const step = n <= 8 ? 1 : n <= 16 ? 2 : n <= 31 ? 5 : 15;
-  const labels = dias.map((d, i) => {
-    if (i !== 0 && i !== n - 1 && i % step !== 0) return '';
-    const x = padL + i * slot + slot / 2;
-    const parts = d.iso.split('-');
-    return `<text x="${x.toFixed(1)}" y="${h - 8}" text-anchor="middle" fill="#5e6675" font-size="11">${Number(parts[2])}/${Number(parts[1])}</text>`;
-  }).join('');
-  return `<div class="grafico"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Visitas por día">${grid}${bars}${labels}</svg></div>`;
+    ${htmlTendencia(dias, {
+      aria: 'Visitas por día',
+      formato: (v) => entero(v),
+      vacio: 'Todavía no hay visitas en este periodo.'
+    })}
+    <div class="desglose-visitas">
+      <section>
+        <h2>Por app</h2>
+        ${htmlBarras(apps, 'Todavía no hay visitas.')}
+      </section>
+      <section>
+        <h2>Por sección</h2>
+        ${htmlBarras(secciones, 'Todavía no hay visitas.')}
+      </section>
+    </div>
+    <section class="bloque-lugar">
+      <div class="lugar-head">
+        <h2>Por país / departamento</h2>
+        <label class="interruptor">
+          <input id="ocultar-ruido" type="checkbox" ${ocultarRuido ? 'checked' : ''}>
+          <span>Ocultar tráfico de servidores (EE. UU. / Desconocido)</span>
+        </label>
+      </div>
+      ${htmlBarras(lugares, ocultarRuido ? 'No quedan visitas de personas después de ocultar el tráfico de servidores.' : 'Todavía no hay visitas.')}
+      <p class="ayuda">El país es casi siempre exacto. El departamento es aproximado: depende de la compañía de internet. Las visitas de antes de este cambio salen como «Desconocido».</p>
+    </section>
+    ${errorMetricas ? '<p class="ayuda">Las métricas nuevas todavía no se pueden leer.</p>' : ''}
+    <div class="bloques-metricas">
+      ${bloque('Origen de tráfico', 'origen', 'Cuando alguien entre desde TikTok, Instagram, Google o directo, el origen aparecerá aquí.')}
+      ${bloque('Dispositivos', 'dispositivo', 'Android, iPhone y PC se agruparán aquí en la próxima visita.')}
+      ${bloque('Clics clave', 'clic', 'Los clics en Abrir NEXORA, descargas, WhatsApp y Escríbenos se verán aquí.')}
+      ${bloque('Apps / secciones más vistas', 'seccion', 'Las apps y secciones que miren se listarán aquí.')}
+    </div>`;
 }
 
 function licenciasFiltradas() {
@@ -1668,13 +2004,90 @@ function renderLicencias(resetShell) {
   pintarListaLicencias();
 }
 
+let menuAbierto = null;
+function cerrarMenuLic() {
+  if (!menuAbierto) return;
+  menuAbierto.btn.setAttribute('aria-expanded', 'false');
+  menuAbierto.panel.remove();
+  menuAbierto = null;
+}
+function itemsMenuLic(f) {
+  const items = [
+    { accion: 'recuperar', label: 'Recuperar cuenta' },
+    { accion: 'detalle', label: 'Detalle' }
+  ];
+  if (appUsaPlanes(f.v.app_id) && f.lic.estado !== 'revocada') items.push({ accion: 'plan', label: 'Plan' });
+  if (f.lic.estado === 'activa') items.push({ accion: 'suspender', label: 'Suspender' });
+  if (f.lic.estado === 'suspendida') items.push({ accion: 'reactivar', label: 'Reactivar' });
+  if (f.lic.estado !== 'revocada') items.push({ accion: 'revocar', label: 'Revocar', peligro: true });
+  return items;
+}
+function ejecutarAccionLic(accion, id) {
+  if (accion === 'recuperar') abrirRecuperar(id);
+  else if (accion === 'detalle') abrirDetalle(id);
+  else if (accion === 'plan') abrirPlan(id);
+  else if (accion === 'suspender') cambiarEstado(id, 'suspendida');
+  else if (accion === 'reactivar') cambiarEstado(id, 'activa');
+  else if (accion === 'revocar') cambiarEstado(id, 'revocada');
+}
+function abrirMenuLic(btn, f) {
+  cerrarMenuLic();
+  ocultarTip();
+  const panel = document.createElement('div');
+  panel.className = 'popover';
+  panel.setAttribute('role', 'menu');
+  panel.innerHTML = itemsMenuLic(f).map((it) =>
+    `<button type="button" role="menuitem" class="${it.peligro ? 'peligro' : ''}" data-accion="${esc(it.accion)}" data-id="${esc(f.lic.id)}">${esc(it.label)}</button>`
+  ).join('');
+  document.body.appendChild(panel);
+  const place = () => {
+    if (!btn.isConnected) { cerrarMenuLic(); return; }
+    const r = btn.getBoundingClientRect();
+    const margen = 8;
+    const pw = panel.offsetWidth;
+    const ph = panel.offsetHeight;
+    let left = Math.round(r.right - pw);
+    left = Math.max(margen, Math.min(left, window.innerWidth - pw - margen));
+    let top = Math.round(r.bottom + 6);
+    if (top + ph > window.innerHeight - margen) top = Math.round(r.top - ph - 6);
+    if (top < margen) top = margen;
+    panel.style.left = left + 'px';
+    panel.style.top = top + 'px';
+  };
+  place();
+  btn.setAttribute('aria-expanded', 'true');
+  menuAbierto = { btn, panel, place };
+  panel.addEventListener('click', (ev) => {
+    const item = ev.target.closest('[data-accion]');
+    if (!item) return;
+    const accion = item.getAttribute('data-accion');
+    const id = item.getAttribute('data-id');
+    cerrarMenuLic();
+    ejecutarAccionLic(accion, id);
+  });
+}
+document.addEventListener('pointerdown', (ev) => {
+  if (!menuAbierto) return;
+  if (menuAbierto.panel.contains(ev.target) || menuAbierto.btn.contains(ev.target)) return;
+  cerrarMenuLic();
+});
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Escape') cerrarMenuLic();
+});
+document.addEventListener('scroll', () => { if (menuAbierto) menuAbierto.place(); }, true);
+window.addEventListener('resize', () => {
+  if (menuAbierto) menuAbierto.place();
+  if (window.innerWidth > 800) return;
+  verNavActual();
+});
+
 function pintarListaLicencias() {
+  cerrarMenuLic();
   const items = licenciasFiltradas();
   const filas = items.map((f) => {
-    const recuperar = `<button type="button" class="secundario chico btn-recuperar" data-recuperar="${esc(f.lic.id)}">Recuperar cuenta</button>`;
-    const renovar = f.lic.estado === 'revocada' ? '' : `<button type="button" class="chico" data-renovar="${esc(f.lic.id)}">Renovar</button>`;
-    const suspender = f.lic.estado === 'activa' ? `<button type="button" class="secundario chico" data-suspender="${esc(f.lic.id)}">Suspender</button>` : '';
-    const revocar = f.lic.estado === 'revocada' ? '' : `<button type="button" class="peligro chico" data-revocar="${esc(f.lic.id)}">Revocar</button>`;
+    const renovar = f.lic.estado === 'revocada'
+      ? ''
+      : `<button type="button" class="chico" data-renovar="${esc(f.lic.id)}">Renovar</button>`;
     return `<tr>
       <td data-label="Clave"><span class="mono">${esc(f.lic.clave)}</span> <button type="button" class="secundario chico" data-copiar="${esc(f.lic.clave)}">Copiar</button></td>
       <td data-label="App">${f.app?.nombre ? esc(f.app.nombre) : celdaOpcional('', 'Sin app')}${appUsaPlanes(f.v.app_id) ? `<br><span class="ayuda">${esc(textoPlan(f.lic.plan, f.v.app_id))}</span>` : ''}</td>
@@ -1685,7 +2098,7 @@ function pintarListaLicencias() {
       <td data-label="Vencimiento">${esc(f.lic.fecha_vencimiento ? fechaCorta(f.lic.fecha_vencimiento) : 'Sin vencimiento')}</td>
       <td data-label="Días" class="dias ${claseDias(f.dias)}">${esc(textoDias(f.dias))}</td>
       <td data-label="Estado"><span class="badge ${esc(f.lic.estado)}">${esc(textoEstado(f.lic.estado))}</span></td>
-      <td class="acciones" data-label=""><div class="acciones-grupo">${recuperar}${`<button type="button" class="secundario chico" data-detalle="${esc(f.lic.id)}">Detalle</button>`}${appUsaPlanes(f.v.app_id) && f.lic.estado !== 'revocada' ? `<button type="button" class="secundario chico" data-plan="${esc(f.lic.id)}">Plan</button>` : ''}${renovar}${suspender}${revocar}</div></td>
+      <td class="acciones" data-label="Acciones"><div class="fila-accion">${renovar}<button type="button" class="secundario chico btn-mas" aria-haspopup="menu" aria-expanded="false" aria-label="Más acciones" data-menu="${esc(f.lic.id)}">···</button></div></td>
     </tr>`;
   }).join('');
   const vacio = state.licencias.length ? 'No hay licencias con ese filtro.' : 'No hay licencias.';
@@ -1697,23 +2110,17 @@ function pintarListaLicencias() {
   root.querySelectorAll('[data-copiar]').forEach((btn) => {
     btn.addEventListener('click', () => copiar(btn.getAttribute('data-copiar'), btn));
   });
-  root.querySelectorAll('[data-detalle]').forEach((btn) => {
-    btn.addEventListener('click', () => abrirDetalle(btn.getAttribute('data-detalle')));
-  });
-  root.querySelectorAll('[data-recuperar]').forEach((btn) => {
-    btn.addEventListener('click', () => abrirRecuperar(btn.getAttribute('data-recuperar')));
-  });
-  root.querySelectorAll('[data-plan]').forEach((btn) => {
-    btn.addEventListener('click', () => abrirPlan(btn.getAttribute('data-plan')));
-  });
   root.querySelectorAll('[data-renovar]').forEach((btn) => {
     btn.addEventListener('click', () => abrirRenovar(btn.getAttribute('data-renovar')));
   });
-  root.querySelectorAll('[data-suspender]').forEach((btn) => {
-    btn.addEventListener('click', () => cambiarEstado(btn.getAttribute('data-suspender'), 'suspendida'));
-  });
-  root.querySelectorAll('[data-revocar]').forEach((btn) => {
-    btn.addEventListener('click', () => cambiarEstado(btn.getAttribute('data-revocar'), 'revocada'));
+  root.querySelectorAll('[data-menu]').forEach((btn) => {
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const id = btn.getAttribute('data-menu');
+      if (menuAbierto && menuAbierto.btn === btn) { cerrarMenuLic(); return; }
+      const f = fichas().find((x) => x.lic.id === id);
+      if (f) abrirMenuLic(btn, f);
+    });
   });
 }
 
@@ -1886,7 +2293,8 @@ function volverAFicha() {
 }
 
 async function cambiarEstado(id, estado) {
-  const verbo = estado === 'suspendida' ? 'Suspender' : 'Revocar';
+  const verbos = { suspendida: 'Suspender', revocada: 'Revocar', activa: 'Reactivar' };
+  const verbo = verbos[estado] || 'Cambiar';
   if (!confirm(`¿${verbo} esta licencia?`)) return;
   try {
     await rpc('admin_cambiar_estado_licencia', { p_licencia_id: id, p_estado: estado });
