@@ -292,7 +292,7 @@ a, button, summary { touch-action: manipulation; }
 .foot-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
 .foot-cols > div { display: grid; gap: 10px; align-content: start; }
 .foot-cols p { font-size: var(--fs-small); color: #8b90a0; }
-.foot-cols a { color: #e6e8ee; text-decoration: none; font-size: var(--fs-small); }
+.foot-cols a { color: #e6e8ee; text-decoration: none; font-size: var(--fs-small); overflow-wrap: anywhere; }
 @media (hover: hover) and (pointer: fine) { .foot-cols a:hover { color: #fff; text-decoration: underline; } }
 .legal-bar { margin-top: 48px; display: grid; gap: 8px; font-size: var(--fs-small); color: #8b90a0; }
 .legal-bar a { color: #8b90a0; }
