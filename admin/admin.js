@@ -1794,9 +1794,19 @@ function renderVisitas() {
   ).join('');
   cacheVisitas = null;
   sec.innerHTML = `
-    <h1>Visitas</h1>
-    <p class="ayuda">Cuántas veces se abrió cada parte de la web de Rouje Technologies. No identifica a la persona.</p>
-    <div class="filtro-apps" id="periodo-visitas" role="group" aria-label="Periodo">${periodos}</div>
+    <div class="vis-top">
+      <div class="vis-title-group">
+        <h1>Visitas</h1>
+        <p class="vis-sub">Aperturas en la web de Rouje Technologies · anónimas</p>
+      </div>
+      <div class="vis-controls">
+        <div class="vis-seg" id="periodo-visitas" role="group" aria-label="Periodo">${periodos}</div>
+        <button type="button" id="btn-refrescar-visitas" class="secundario chico vis-refresh" aria-label="Actualizar visitas" title="Actualizar">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></svg>
+          <span>Actualizar</span>
+        </button>
+      </div>
+    </div>
     <div id="cuerpo-visitas"><p class="vacio">Cargando…</p></div>`;
   sec.querySelectorAll('[data-dias]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1804,6 +1814,13 @@ function renderVisitas() {
       renderVisitas();
     });
   });
+  const btnRef = $('#btn-refrescar-visitas', sec);
+  if (btnRef) {
+    btnRef.addEventListener('click', () => {
+      btnRef.disabled = true;
+      pintarVisitas().finally(() => { if (btnRef.isConnected) btnRef.disabled = false; });
+    });
+  }
   pintarVisitas();
 }
 
@@ -1859,6 +1876,74 @@ function volcarVisitas() {
   enlazarTips(caja);
 }
 
+function htmlTendenciaVisitas(puntos, vacio) {
+  const hay = puntos.some((p) => p.valor > 0);
+  if (!hay) return `<div class="vis-empty"><p>${esc(vacio)}</p></div>`;
+  const w = 920;
+  const h = 196;
+  const padL = 40;
+  const padR = 16;
+  const padT = 14;
+  const padB = 26;
+  const maxVal = Math.max(...puntos.map((p) => p.valor));
+  const techo = techoLindo(maxVal);
+  const innerW = w - padL - padR;
+  const innerH = h - padT - padB;
+  const n = puntos.length;
+  const slot = innerW / n;
+  const barW = Math.max(4, Math.min(24, slot * 0.62));
+  const yDe = (v) => padT + innerH - (v / techo) * innerH;
+  const base = padT + innerH;
+
+  const ticks = [0, techo / 2, techo];
+  const grid = ticks.map((v) => {
+    const y = yDe(v);
+    return `<line x1="${padL}" x2="${w - padR}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#ececef" stroke-width="1"></line>
+      <text x="${padL - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end">${esc(entero(v))}</text>`;
+  }).join('');
+
+  const paso = n <= 8 ? 1 : n <= 16 ? 2 : n <= 31 ? 5 : 15;
+  const labels = puntos.map((p, i) => {
+    if (i !== 0 && i !== n - 1 && i % paso !== 0) return '';
+    const cx = padL + (i + 0.5) * slot;
+    const anchor = i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle';
+    const x = i === 0 ? padL : i === n - 1 ? w - padR : cx;
+    return `<text x="${x.toFixed(1)}" y="${h - 6}" text-anchor="${anchor}">${esc(p.etiqueta)}</text>`;
+  }).join('');
+
+  const bars = puntos.map((p, i) => {
+    const cx = padL + (i + 0.5) * slot;
+    const x = cx - barW / 2;
+    const top = yDe(p.valor);
+    const bh = p.valor > 0 ? Math.max(3, base - top) : 0;
+    const tip = htmlTip(p.titulo || p.etiqueta, `${entero(p.valor)} ${p.valor === 1 ? 'visita' : 'visitas'}`);
+    const hitX = padL + i * slot;
+    return `<g class="vis-bar-g">
+      ${bh > 0 ? `<rect class="vis-bar" x="${x.toFixed(1)}" y="${(base - bh).toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="3"></rect>` : `<rect class="vis-bar-zero" x="${x.toFixed(1)}" y="${(base - 2).toFixed(1)}" width="${barW.toFixed(1)}" height="2" rx="1"></rect>`}
+      <rect class="hit" tabindex="0" role="img" data-tip="${esc(tip)}" x="${hitX.toFixed(1)}" y="${padT}" width="${slot.toFixed(1)}" height="${innerH}"></rect>
+    </g>`;
+  }).join('');
+
+  return `<div class="vis-chart"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Visitas por día">${grid}${bars}${labels}</svg></div>`;
+}
+
+function htmlListaVisitas(items, vacio, extraClass = '') {
+  const lista = (items || []).filter((i) => i && i.n > 0);
+  if (!lista.length) return `<div class="vis-empty"><p>${esc(vacio)}</p></div>`;
+  const total = lista.reduce((s, i) => s + i.n, 0) || 1;
+  return `<div class="vis-list ${extraClass}">${lista.map((i) => {
+    const pct = Math.round((i.n / total) * 1000) / 10;
+    const pctTxt = Number.isInteger(pct) ? String(pct) : pct.toFixed(1);
+    const fillW = Math.max(2, Math.min(100, pct));
+    const tip = htmlTip(i.label, `${entero(i.n)} · ${pctTxt}%`);
+    return `<div class="vis-row" tabindex="0" data-tip="${esc(tip)}">
+      <span class="vis-row-fill" aria-hidden="true" style="width:${fillW.toFixed(1)}%"></span>
+      <span class="vis-row-label">${esc(i.label)}</span>
+      <span class="vis-row-val"><b>${esc(entero(i.n))}</b><small>${esc(pctTxt)}%</small></span>
+    </div>`;
+  }).join('')}</div>`;
+}
+
 function htmlVisitas({ filas, metricas, errorMetricas, desdePeriodo, hoy }) {
   const dias = [];
   for (let d = desdePeriodo; d <= hoy; d = sumarDias(d, 1)) {
@@ -1875,11 +1960,15 @@ function htmlVisitas({ filas, metricas, errorMetricas, desdePeriodo, hoy }) {
   const paises30 = new Set();
   const desde7 = sumarDias(hoy, -6);
   const desde30 = sumarDias(hoy, -29);
+  let totalPeriodo = 0;
   for (const f of filas) {
     const dia = String(f.dia).slice(0, 10);
     const n = Number(f.vistas) || 0;
     const ruido = esRuidoServidor(f.pais);
-    if (porDia.has(dia)) porDia.get(dia).valor += n;
+    if (porDia.has(dia)) {
+      porDia.get(dia).valor += n;
+      totalPeriodo += n;
+    }
     if (dia >= desdePeriodo && dia <= hoy) {
       porSec.set(f.seccion, (porSec.get(f.seccion) || 0) + n);
       if (!(ocultarRuido && ruido)) {
@@ -1908,48 +1997,62 @@ function htmlVisitas({ filas, metricas, errorMetricas, desdePeriodo, hoy }) {
   const secciones = [...porSec.entries()]
     .sort((a, b) => b[1] - a[1] || String(ETIQUETAS_SECCION[a[0]] || a[0]).localeCompare(ETIQUETAS_SECCION[b[0]] || b[0], 'es'))
     .map(([id, n]) => ({ label: ETIQUETAS_SECCION[id] || id, n }));
-  const bloque = (titulo, tipo, vacio) => `<section class="bloque-metrica"><h2>${titulo}</h2>${htmlBarras(agruparMetrica(metricas, tipo), vacio)}</section>`;
+
+  const sumaItems = (arr) => (arr || []).reduce((s, i) => s + (Number(i?.n) || 0), 0);
+  const tarjeta = (titulo, items, vacio) => {
+    const total = sumaItems(items);
+    return `<section class="vis-card">
+      <header class="vis-card-head">
+        <h2>${esc(titulo)}</h2>
+        <span class="vis-badge">${esc(entero(total))}</span>
+      </header>
+      ${htmlListaVisitas(items, vacio)}
+    </section>`;
+  };
+  const bloque = (titulo, tipo, vacio) => tarjeta(titulo, agruparMetrica(metricas, tipo), vacio);
+  const totalLugares = sumaItems(lugares);
+
   return `
-    <div class="metricas cuatro">
-      <article class="metrica"><span>Hoy</span><strong>${entero(sumaVisitas(filas, hoy, hoy))}</strong></article>
-      <article class="metrica"><span>Últimos 7 días</span><strong>${entero(sumaVisitas(filas, desde7, hoy))}</strong></article>
-      <article class="metrica"><span>Últimos 30 días</span><strong>${entero(sumaVisitas(filas, desde30, hoy))}</strong></article>
-      <article class="metrica"><span>Países</span><strong>${entero(paises30.size)}</strong></article>
+    <div class="vis-kpis">
+      <article class="vis-kpi"><span>Hoy</span><strong>${entero(sumaVisitas(filas, hoy, hoy))}</strong></article>
+      <article class="vis-kpi"><span>Últimos 7 días</span><strong>${entero(sumaVisitas(filas, desde7, hoy))}</strong></article>
+      <article class="vis-kpi"><span>Últimos 30 días</span><strong>${entero(sumaVisitas(filas, desde30, hoy))}</strong></article>
+      <article class="vis-kpi"><span>Países (30d)</span><strong>${entero(paises30.size)}</strong></article>
     </div>
-    <h2>Por día</h2>
-    ${htmlTendencia(dias, {
-      aria: 'Visitas por día',
-      formato: (v) => entero(v),
-      vacio: 'Todavía no hay visitas en este periodo.'
-    })}
-    <div class="desglose-visitas">
-      <section>
-        <h2>Por app</h2>
-        ${htmlBarras(apps, 'Todavía no hay visitas.')}
-      </section>
-      <section>
-        <h2>Por sección</h2>
-        ${htmlBarras(secciones, 'Todavía no hay visitas.')}
-      </section>
-    </div>
-    <section class="bloque-lugar">
-      <div class="lugar-head">
-        <h2>Por país / departamento</h2>
-        <label class="interruptor">
-          <input id="ocultar-ruido" type="checkbox" ${ocultarRuido ? 'checked' : ''}>
-          <span>Ocultar tráfico de servidores (EE. UU. / Desconocido)</span>
-        </label>
-      </div>
-      ${htmlBarras(lugares, ocultarRuido ? 'No quedan visitas de personas después de ocultar el tráfico de servidores.' : 'Todavía no hay visitas.')}
-      <p class="ayuda">El país es casi siempre exacto. El departamento es aproximado: depende de la compañía de internet. Las visitas de antes de este cambio salen como «Desconocido».</p>
+
+    <section class="vis-card vis-chart-card">
+      <header class="vis-card-head">
+        <h2>Tendencia diaria</h2>
+        <span class="vis-badge">${esc(entero(totalPeriodo))} · ${periodoVisitas}d</span>
+      </header>
+      ${htmlTendenciaVisitas(dias, 'Todavía no hay visitas en este periodo.')}
     </section>
-    ${errorMetricas ? '<p class="ayuda">Las métricas nuevas todavía no se pueden leer.</p>' : ''}
-    <div class="bloques-metricas">
+
+    <div class="vis-grid">
+      ${tarjeta('Por app', apps, 'Todavía no hay visitas.')}
+      ${tarjeta('Por sección', secciones, 'Todavía no hay visitas.')}
       ${bloque('Origen de tráfico', 'origen', 'Cuando alguien entre desde TikTok, Instagram, Google o directo, el origen aparecerá aquí.')}
       ${bloque('Dispositivos', 'dispositivo', 'Android, iPhone y PC se agruparán aquí en la próxima visita.')}
       ${bloque('Clics clave', 'clic', 'Los clics en Abrir NEXORA, descargas, WhatsApp y Escríbenos se verán aquí.')}
       ${bloque('Apps / secciones más vistas', 'seccion', 'Las apps y secciones que miren se listarán aquí.')}
-    </div>`;
+    </div>
+
+    ${errorMetricas ? '<p class="vis-note">Las métricas nuevas todavía no se pueden leer.</p>' : ''}
+
+    <section class="vis-card vis-card-wide">
+      <header class="vis-card-head vis-card-head-wrap">
+        <div class="vis-head-left">
+          <h2>Por país y departamento</h2>
+          <span class="vis-badge">${esc(entero(totalLugares))}</span>
+        </div>
+        <label class="interruptor vis-switch">
+          <input id="ocultar-ruido" type="checkbox" ${ocultarRuido ? 'checked' : ''}>
+          <span>Ocultar servidores (EE. UU. / Desconocido)</span>
+        </label>
+      </header>
+      ${htmlListaVisitas(lugares, ocultarRuido ? 'No quedan visitas de personas después de ocultar el tráfico de servidores.' : 'Todavía no hay visitas.', 'vis-list-cols')}
+      <p class="vis-note">El país es casi siempre exacto; el departamento es aproximado según el proveedor de internet.</p>
+    </section>`;
 }
 
 function licenciasFiltradas() {
@@ -2582,6 +2685,7 @@ const ERRORES_PROYECTO = {
 let proyectos = null;
 let proyectosError = '';
 let proyectosCargando = false;
+let proyectosFiltro = '';
 
 function errorProyecto(codigo, err) {
   if (codigo && ERRORES_PROYECTO[codigo]) return ERRORES_PROYECTO[codigo];
@@ -2610,11 +2714,27 @@ async function cargarProyectos() {
 function renderProyectos() {
   const sec = $('#vista-proyectos');
   sec.innerHTML = `
-    <h1>Proyectos</h1>
-    <p class="ayuda">Dónde está el código, dónde está publicado y qué base de datos usa cada proyecto, y en qué cuenta. No guardes contraseñas ni claves aquí.</p>
-    <button type="button" id="abrir-proyecto" class="btn-nuevo">+ Nuevo proyecto</button>
+    <div class="proy-top">
+      <div class="proy-title-group">
+        <h1>Proyectos</h1>
+        <p class="proy-sub">Código, hosting, base de datos y cuentas de cada proyecto. No guardes contraseñas ni claves aquí.</p>
+      </div>
+      <button type="button" id="abrir-proyecto" class="proy-btn-add">+ Nuevo proyecto</button>
+    </div>
+    <div class="proy-toolbar">
+      <label class="proy-search-wrap" aria-label="Buscar proyectos">
+        <svg class="proy-search-ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="proy-buscar" type="search" placeholder="Buscar por nombre, hosting, base de datos, cuenta o enlace…" value="${esc(proyectosFiltro)}" autocomplete="off">
+      </label>
+      <span id="proy-contador" class="proy-count"></span>
+    </div>
     <div id="lista-proyectos"><p class="vacio">Cargando…</p></div>`;
-  $('#abrir-proyecto').addEventListener('click', () => abrirProyecto(null));
+  $('#abrir-proyecto', sec).addEventListener('click', () => abrirProyecto(null));
+  const inputBuscar = $('#proy-buscar', sec);
+  inputBuscar.addEventListener('input', () => {
+    proyectosFiltro = inputBuscar.value;
+    pintarProyectos();
+  });
   if (proyectos === null) cargarProyectos();
   else pintarProyectos();
 }
@@ -2633,46 +2753,177 @@ function enlaceSeguro(url) {
   } catch { return ''; }
 }
 
-function htmlValorProyecto(campo, valor) {
-  const s = String(valor ?? '').trim();
-  if (campo === 'url_produccion' && s) {
-    const href = enlaceSeguro(s);
-    if (href) return datoProyecto(s, `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(s)}</a>`);
+function etiquetaUrlLimpia(href) {
+  try {
+    const u = new URL(href);
+    const path = u.pathname && u.pathname !== '/' ? u.pathname.replace(/\/+$/, '') : '';
+    const texto = u.hostname.replace(/^www\./, '') + path;
+    return texto.length > 38 ? texto.slice(0, 35) + '…' : texto;
+  } catch {
+    return href;
   }
-  if (campo === 'notas') return datoProyecto(s, `<span class="proy-notas">${esc(s)}</span>`);
-  return datoProyecto(s);
+}
+
+function extraerGithub(codigo) {
+  const raw = String(codigo ?? '').trim();
+  if (!raw) return null;
+  const m = raw.match(/https?:\/\/github\.com\/([^\s)\]]+)/i);
+  if (!m) return null;
+  const urlCruda = m[0].replace(/[.,;]+$/, '');
+  const href = enlaceSeguro(urlCruda);
+  if (!href) return null;
+  const slug = m[1].replace(/[.,;]+$/, '').replace(/\/+$/, '').replace(/\.git$/i, '');
+  const visMatch = raw.match(/\((privado|público|publico)\)/i);
+  const visibilidad = visMatch ? visMatch[1].toLowerCase().replace('publico', 'público') : '';
+  const resto = raw
+    .replace(m[0], '')
+    .replace(/\((privado|público|publico)\)/ig, '')
+    .replace(/[·|,-]+/g, ' ')
+    .trim();
+  return { href, slug, visibilidad, resto };
+}
+
+function htmlCuentasProyecto(valor) {
+  const s = String(valor ?? '').trim();
+  if (!s) return '';
+  if (/^por confirmar\b/i.test(s)) return `<span class="proy-confirmar">${esc(s)}</span>`;
+  const partes = s.split(/\s*[·|]\s*/).map((x) => x.trim()).filter(Boolean);
+  if (partes.length <= 1) return esc(s);
+  return `<div class="proy-chips">${partes.map((x) => `<span class="proy-chip">${esc(x)}</span>`).join('')}</div>`;
+}
+
+function copiarTextoSeguro(texto) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(texto);
+  }
+  return new Promise((resolve, reject) => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = texto;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      resolve();
+    } catch (e) { reject(e); }
+  });
 }
 
 function pintarProyectos() {
   const caja = $('#lista-proyectos');
+  const contador = $('#proy-contador');
   if (!caja) return;
   if (proyectosError) {
+    if (contador) contador.textContent = '';
     caja.innerHTML = `<p class="aviso">${esc(proyectosError)}</p>`;
     return;
   }
-  const lista = proyectos || [];
-  if (!lista.length) {
+  const todos = proyectos || [];
+  const q = proyectosFiltro.trim().toLowerCase();
+  const lista = q ? todos.filter((p) => {
+    const blob = [p.nombre, p.codigo, p.alojamiento, p.base_datos, p.cuentas, p.url_produccion, p.notas]
+      .map((x) => String(x || ''))
+      .join(' ')
+      .toLowerCase();
+    return blob.includes(q);
+  }) : todos;
+
+  if (contador) {
+    const suf = todos.length === 1 ? 'proyecto' : 'proyectos';
+    contador.textContent = q ? `${lista.length} de ${todos.length} ${suf}` : `${todos.length} ${suf}`;
+  }
+
+  if (!todos.length) {
     caja.innerHTML = '<p class="vacio">Todavía no hay proyectos.</p>';
     return;
   }
-  caja.innerHTML = `<div class="proy-grid">${lista.map((p) => `
-    <article class="proy-card">
+  if (!lista.length) {
+    caja.innerHTML = '<p class="vacio">Ningún proyecto coincide con tu búsqueda.</p>';
+    return;
+  }
+
+  caja.innerHTML = `<div class="proy-grid">${lista.map((p) => {
+    const urlStr = String(p.url_produccion ?? '').trim();
+    const urlHref = urlStr ? enlaceSeguro(urlStr) : '';
+    const gh = extraerGithub(p.codigo);
+
+    const pills = [];
+    if (urlHref) {
+      pills.push(`<span class="proy-pill-group">
+        <a class="proy-pill proy-pill-web" href="${esc(urlHref)}" target="_blank" rel="noopener noreferrer" title="${esc(urlHref)}">
+          <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+          <span>${esc(etiquetaUrlLimpia(urlHref))}</span>
+          <span class="proy-ext" aria-hidden="true">↗</span>
+        </a>
+        <button type="button" class="proy-copy-btn" data-proy-copiar="${esc(urlHref)}" aria-label="Copiar enlace de ${esc(p.nombre)}">Copiar</button>
+      </span>`);
+    }
+    if (gh) {
+      pills.push(`<a class="proy-pill proy-pill-gh" href="${esc(gh.href)}" target="_blank" rel="noopener noreferrer" title="${esc(gh.href)}">
+        <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.18-3.37-1.18-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.53 2.35 1.09 2.92.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.56 9.56 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.95.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg>
+        <span>${esc(gh.slug)}</span>
+        ${gh.visibilidad ? `<em class="proy-vis-tag">${esc(gh.visibilidad)}</em>` : ''}
+        <span class="proy-ext" aria-hidden="true">↗</span>
+      </a>`);
+    }
+
+    const filas = [];
+    const aloj = String(p.alojamiento ?? '').trim();
+    const bd = String(p.base_datos ?? '').trim();
+    const cuentas = String(p.cuentas ?? '').trim();
+    const codigoTxt = String(p.codigo ?? '').trim();
+
+    if (aloj) filas.push(`<div><dt>Publicado en</dt><dd>${datoProyecto(aloj)}</dd></div>`);
+    if (bd) filas.push(`<div><dt>Base de datos</dt><dd>${datoProyecto(bd)}</dd></div>`);
+    if (cuentas) filas.push(`<div><dt>Cuentas</dt><dd>${htmlCuentasProyecto(cuentas)}</dd></div>`);
+    if (codigoTxt && !gh) filas.push(`<div><dt>Código</dt><dd>${datoProyecto(codigoTxt)}</dd></div>`);
+    else if (gh && gh.resto) filas.push(`<div><dt>Código</dt><dd>${datoProyecto(gh.resto)}</dd></div>`);
+    if (urlStr && !urlHref) filas.push(`<div><dt>Dirección web</dt><dd>${datoProyecto(urlStr)}</dd></div>`);
+
+    const notas = String(p.notas ?? '').trim();
+
+    return `<article class="proy-card">
       <header class="proy-head">
         <h2>${esc(p.nombre)}</h2>
         <div class="proy-acciones">
           <button type="button" class="secundario chico" data-proy-editar="${esc(p.id)}">Editar</button>
-          <button type="button" class="peligro chico" data-proy-borrar="${esc(p.id)}">Eliminar</button>
+          <button type="button" class="proy-btn-del" data-proy-borrar="${esc(p.id)}" aria-label="Eliminar ${esc(p.nombre)}">Eliminar</button>
         </div>
       </header>
-      <dl class="proy-datos">
-        ${CAMPOS_PROYECTO.map((c) => `<div><dt>${esc(c.label)}</dt><dd>${htmlValorProyecto(c.k, p[c.k])}</dd></div>`).join('')}
-      </dl>
-    </article>`).join('')}</div>`;
+      ${pills.length ? `<div class="proy-links">${pills.join('')}</div>` : ''}
+      ${filas.length ? `<dl class="proy-datos">${filas.join('')}</dl>` : '<p class="proy-sin-datos">Sin detalles registrados.</p>'}
+      ${notas ? `<div class="proy-nota-box"><span>Notas</span><p class="proy-notas">${esc(notas)}</p></div>` : ''}
+    </article>`;
+  }).join('')}</div>`;
+
   caja.querySelectorAll('[data-proy-editar]').forEach((btn) => {
     btn.addEventListener('click', () => abrirProyecto(btn.getAttribute('data-proy-editar')));
   });
   caja.querySelectorAll('[data-proy-borrar]').forEach((btn) => {
     btn.addEventListener('click', () => borrarProyecto(btn.getAttribute('data-proy-borrar')));
+  });
+  caja.querySelectorAll('[data-proy-copiar]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const url = btn.getAttribute('data-proy-copiar');
+      if (!url) return;
+      try {
+        await copiarTextoSeguro(url);
+        const prev = btn.textContent;
+        btn.textContent = 'Copiado';
+        btn.classList.add('copiado');
+        setTimeout(() => {
+          if (btn.isConnected) {
+            btn.textContent = prev || 'Copiar';
+            btn.classList.remove('copiado');
+          }
+        }, 1600);
+      } catch {
+        toast('No se pudo copiar el enlace.');
+      }
+    });
   });
 }
 
