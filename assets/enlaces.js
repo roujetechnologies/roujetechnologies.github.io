@@ -5,7 +5,7 @@ window.ROUJE_LINKS = {
   whatsapp: '51933685424',
   general: 'Hola, vengo de la web de Rouje Technologies®. Quiero información sobre sus apps.',
   apps: {
-    nexora:      { url: 'https://nexora-roujetechnologies.vercel.app', texto: 'Abrir NEXORA', evento: 'abrir-nexora' },
+    nexora:      { url: 'https://nexora.roujetech.com', texto: 'Abrir NEXORA', evento: 'abrir-nexora' },
     procesa:     { url: '', texto: 'Pídela por WhatsApp', mensaje: 'Hola, quiero la app PROCESA. ¿Cómo la obtengo?' },
     misfinanzas: { url: '', texto: 'Pídela por WhatsApp', mensaje: 'Hola, quiero la app Mis Finanzas. ¿Cómo la obtengo?' },
     ingresa:     { url: '', texto: 'Pídela por WhatsApp', mensaje: 'Hola, quiero la app Ingresa para practicar el examen de admisión. ¿Cómo la obtengo?' },
