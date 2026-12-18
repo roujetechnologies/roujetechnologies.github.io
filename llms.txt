@@ -1,0 +1,68 @@
+# Rouje Technologies®
+
+> Rouje Technologies® es una empresa peruana de software que crea apps simples en español para negocios, plantas de alimentos, estudiantes y creadores. Sus seis apps propias son NEXORA, PROCESA, Mis Finanzas, Ingresa, CortoStudio y ShortMaker. Atención directa por WhatsApp: +51 933 685 424.
+
+Sitio oficial: https://roujetech.com/
+
+## Apps
+
+### NEXORA
+- Qué es: ventas, inventario, caja y facturación electrónica SUNAT desde el navegador del celular o la PC. "Vende con boleta y controla tu negocio."
+- Para quién: bodegas, ferreterías, minimarkets y MYPES.
+- Incluye: boletas y facturas electrónicas SUNAT; inventario con kardex; caja y cuentas bancarias; cobros con Yape, Plin o efectivo; reportes en PDF y Excel.
+- Plataforma: app web (se abre desde el navegador, sin instalar nada).
+- Precio: planes desde S/ 29.99, visibles en su web.
+- Web: https://nexora.roujetech.com
+- Privacidad: https://roujetech.com/privacidad-nexora.html
+
+### PROCESA
+- Qué es: ingeniería agroindustrial en el bolsillo. Recetas, cálculos y registros de planta en una sola app.
+- Para quién: plantas procesadoras, MYPES de alimentos y estudiantes de ingeniería.
+- Incluye: recetas con escalado por lote; potabilización de agua (cloración, jarras y filtros); diagramas HACCP con puntos críticos; controles diarios BPM con % de cumplimiento; lotes con código QR, PDF y Excel.
+- Funciona sin internet.
+- Plataforma: Android. Se pide por WhatsApp.
+- Privacidad: https://roujetech.com/privacidad-procesa.html
+
+### Mis Finanzas
+- Qué es: control de la producción de alimentos, lote por lote. Registra cada lote, calcula el costo de la receta y controla lo que venden vendedores, socios y afiliados.
+- Incluye: ventas del día por negocio y vendedor; lotes de producción y costos de receta; productos, pedidos y clientes; varios negocios en una sola app; equipo con correo y PIN, con nube opcional.
+- Plataforma: Android. Se pide por WhatsApp.
+- Privacidad: https://roujetech.com/privacidad-misfinanzas.html
+
+### Ingresa
+- Qué es: práctica para el examen de admisión. Preguntas de práctica todos los días, puntos por avanzar y un ranking semanal.
+- Incluye: práctica diaria del examen de admisión; puntos de experiencia por día y por semana; ranking semanal con apodo y avatar.
+- Precio: licencia mensual de S/ 9.99.
+- Plataforma: Android. Se pide por WhatsApp.
+- Privacidad: https://roujetech.com/privacidad-ingresa.html
+
+### CortoStudio
+- Qué es: convierte una idea en cortometraje. Escribe la historia, crea personajes, arma el guion y el storyboard, y termina el corto con narración y video, paso a paso desde el teléfono.
+- Incluye: historia, sinopsis y escenas; personajes que se mantienen iguales en todo el corto; guion con acción y diálogos; storyboard por tomas; video con narración y audio sincronizado; sin cuentas y sin anuncios.
+- Plataforma: Android. Se pide por WhatsApp.
+- Privacidad: https://roujetech.com/privacidad-cortostudio.html
+
+### ShortMaker
+- Qué es: aplicación para Windows que convierte videos largos en Shorts verticales. Elige un video largo, ShortMaker busca los mejores momentos, lo recorta en vertical y deja los Shorts listos. Todo se hace en la computadora.
+- Incluye: encuentra los momentos de un video largo; Shorts verticales de cerca de 2 minutos; la cámara sigue la acción; subtítulos en español opcionales; título, descripción y hashtags listos para copiar.
+- Plataforma: Windows. Estado: en prueba.
+- Precio: S/ 9.90 al mes en Perú (Yape o Plin); USD 3 al mes fuera de Perú con PayPal (https://paypal.me/danielrouje/3USD).
+- Web: https://shortmaker.roujetech.com
+- Privacidad: https://roujetech.com/privacidad-shortmaker.html
+
+## Cómo obtener una app
+- NEXORA se abre desde el navegador, sin instalar nada.
+- Para las apps de Android y Windows, escribe por WhatsApp y se envía el enlace de descarga con los pasos para instalarla.
+- Las apps todavía no están en Google Play; por ahora se entregan directamente.
+
+## Empresas e instituciones
+- Licencias por volumen y ajustes a medida para universidades, institutos, cursos, laboratorios y centros de formación; equipos de calidad y producción en planta; negocios, MYPES y redes comerciales.
+
+## Privacidad
+- Se pide solo lo necesario para que la app funcione. No se venden los datos. Cada app tiene su política de privacidad y se puede pedir el borrado de datos escribiendo a roujetechnologies@gmail.com.
+
+## Contacto
+- WhatsApp: +51 933 685 424 (https://wa.me/51933685424)
+- Correo: roujetechnologies@gmail.com
+- Plataformas: Android, Windows y web.
+- País: Perú.
