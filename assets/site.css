@@ -347,3 +347,15 @@ a, button, summary { touch-action: manipulation; }
 }
 
 @media (max-width: 359px) { .hero h1 { font-size: 2.6rem; } }
+
+/* selector de idioma ES | EN | PT */
+.lang { display: inline-flex; align-items: center; flex: none; padding: 3px; border: 1px solid var(--tone-2); border-radius: 999px; background: #fff; }
+.lang button { appearance: none; -webkit-appearance: none; border: 0; background: transparent; color: var(--muted); font: 600 .75rem/1 var(--text); letter-spacing: .04em; min-width: 30px; height: 26px; padding: 0 7px; border-radius: 999px; cursor: pointer; transition: color .2s ease, background .2s ease; }
+.lang button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.lang button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.lang-sep { color: #c9cdd6; font-size: .7rem; line-height: 1; user-select: none; }
+@media (hover: hover) and (pointer: fine) { .lang button:not([aria-pressed="true"]):hover { color: var(--accent); } }
+@media (max-width: 900px) { .lang { margin-left: auto; } .bar-cta { margin-left: 0; } }
+@media (max-width: 480px) { .lang { margin-right: 2px; } }
+@media (max-width: 389px), (min-width: 481px) and (max-width: 539px) { .mark span { display: none; } }
+@media (min-width: 901px) and (max-width: 909px) { .bar-in { gap: 20px; } }
