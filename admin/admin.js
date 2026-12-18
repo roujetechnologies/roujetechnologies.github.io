@@ -105,15 +105,29 @@ const PLANES = [
 const DESC_NEXORA = 'Para bodegas, tiendas y minimarkets del Perú. Precio fijo al mes. No cobramos por cada boleta o factura.';
 // NAYKU usa los mismos 3 planes y precios, con sus propios nombres.
 const NOMBRES_NAYKU = { bodega: 'Starter', tienda: 'Pro', supermarket: 'Business' };
+// Planes de PROCESA · Alimentos y Bebidas.
+const PLANES_PROCESA = [
+  { id: 'estudiante', nombre: 'Estudiante', precio: 9.90 },
+  { id: 'mype', nombre: 'Planta / MYPE', precio: 39.90 }
+];
 function appEsNayku(appId) { return /nayku/i.test(state.apps.find((a) => a.id === appId)?.nombre || ''); }
+function appEsProcesa(appId) { return /procesa/i.test(state.apps.find((a) => a.id === appId)?.nombre || ''); }
+function planesDeApp(appId) {
+  if (appEsProcesa(appId)) return PLANES_PROCESA;
+  if (appEsNayku(appId)) return PLANES.map((p) => ({ ...p, nombre: NOMBRES_NAYKU[p.id] }));
+  return PLANES;
+}
+function planInicialDeApp(appId) { return planesDeApp(appId)[0]?.id || 'bodega'; }
 function planPorId(id, appId) {
+  const pProc = PLANES_PROCESA.find((x) => x.id === id) || null;
+  if (pProc) return pProc;
   const p = PLANES.find((x) => x.id === id) || null;
   return p && appId && appEsNayku(appId) ? { ...p, nombre: NOMBRES_NAYKU[p.id] } : p;
 }
 function textoPlan(id, appId) { const p = planPorId(id, appId); return p ? p.nombre : 'Completo'; }
-function appUsaPlanes(appId) { return /nexora|nayku/i.test(state.apps.find((a) => a.id === appId)?.nombre || ''); }
+function appUsaPlanes(appId) { return /nexora|nayku|procesa/i.test(state.apps.find((a) => a.id === appId)?.nombre || ''); }
 function radiosPlan(nombre, actual, conCompleto, appId) {
-  const ops = PLANES.map((x) => planPorId(x.id, appId)).map((p) => `<label><input type="radio" name="${nombre}" value="${p.id}"${p.id === actual ? ' checked' : ''}> ${esc(p.nombre)} · ${esc(pen(p.precio))} al mes</label>`).join('');
+  const ops = planesDeApp(appId).map((p) => `<label><input type="radio" name="${nombre}" value="${p.id}"${p.id === actual ? ' checked' : ''}> ${esc(p.nombre)} · ${esc(pen(p.precio))} al mes</label>`).join('');
   const completo = conCompleto ? `<label><input type="radio" name="${nombre}" value=""${!actual ? ' checked' : ''}> Completo, sin plan</label>` : '';
   return `<fieldset><legend>Plan</legend><div class="opciones">${ops}${completo}</div></fieldset>`;
 }
@@ -1221,8 +1235,9 @@ function renderVenta() {
   const clientes = state.clientes.map((c) => `<option value="${esc(c.id)}">${esc(c.nombre)}</option>`).join('');
   const appInicial = state.apps[0];
   const conPlanInicial = appInicial ? appUsaPlanes(appInicial.id) : false;
+  const planDefInicial = appInicial ? planInicialDeApp(appInicial.id) : 'bodega';
   const sugInicial = appInicial
-    ? sugeridoPrecioApp(appInicial.id, { planId: 'bodega', duracion: '1' })
+    ? sugeridoPrecioApp(appInicial.id, { planId: planDefInicial, duracion: '1' })
     : { monto: null, etiqueta: 'Precio de la app', mostrarApp: false };
   const montoInicial = sugInicial.monto;
   $('#vista-venta').innerHTML = `
@@ -1244,7 +1259,7 @@ function renderVenta() {
       </fieldset>
       <p id="ayuda-modalidad" class="ayuda">La licencia vence y después se puede renovar.</p>
       <div id="bloque-plan-venta" ${conPlanInicial ? '' : 'hidden'}>
-        ${radiosPlan('plan-venta', 'bodega', false)}
+        ${radiosPlan('plan-venta', planDefInicial, false, appInicial?.id)}
       </div>
       <div id="bloque-duracion">
         <fieldset>
@@ -1358,7 +1373,12 @@ function renderVenta() {
   form.addEventListener('input', () => { pintarNota(); pintarResumen(); });
   form.addEventListener('change', (e) => {
     const n = e.target.name;
-    if (n === 'app_id') tocado = false;
+    if (n === 'app_id') {
+      tocado = false;
+      if (cajaPlan && appUsaPlanes(form.app_id.value)) {
+        cajaPlan.innerHTML = radiosPlan('plan-venta', planInicialDeApp(form.app_id.value), false, form.app_id.value);
+      }
+    }
     if (n === 'modalidad' || n === 'duracion' || n === 'app_id') sync();
     if (n === 'app_id' || n === 'plan-venta' || n === 'duracion' || n === 'modalidad') refrescarPrecio();
     else { pintarNota(); pintarResumen(); }
@@ -1392,7 +1412,7 @@ async function guardarVenta(e) {
   btn.disabled = true;
   mostrarAviso($('#app-msg'), '');
   const conPlan = appUsaPlanes(form.app_id.value);
-  const plan = conPlan ? (form.querySelector('input[name="plan-venta"]:checked')?.value || 'bodega') : null;
+  const plan = conPlan ? (form.querySelector('input[name="plan-venta"]:checked')?.value || planInicialDeApp(form.app_id.value)) : null;
   let creada;
   try {
     creada = await rpc('admin_registrar_venta', {
@@ -1571,14 +1591,14 @@ function abrirActivar(id) {
   const hoy = isoHoy();
   const conPlan = appUsaPlanes(r.app_id);
   const montoApp = montoPrecioApp(r.app_id);
-  const planReg = planPorId(r.plan, r.app_id) ? r.plan : 'bodega';
+  const planReg = planPorId(r.plan, r.app_id) ? r.plan : planInicialDeApp(r.app_id);
   const montoInicial = conPlan ? planPorId(planReg, r.app_id).precio : montoApp;
   const etiqueta = conPlan ? 'Precio del plan' : 'Precio de la app';
   abrirDialogo({
     titulo: 'Activar licencia',
     ok: 'Activar',
     cuerpo: `<p>${esc(nombreRegistro(r))} · ${esc(r.email)}${r.negocio ? `<br>${esc(r.negocio)}` : ''}${r.telefono ? ` · ${esc(r.telefono)}` : ''}</p>
-      ${conPlan && r.plan ? `<p class="ayuda">Plan que eligió: ${esc(textoPlan(r.plan, r.app_id))}. Al activar, ${appEsNayku(r.app_id) ? 'su restaurante NAYKU se crea solo' : 'su tienda NEXORA se crea sola'} y su pantalla de pago pasa a la app.</p>` : ''}
+      ${conPlan && r.plan ? `<p class="ayuda">Plan que eligió: ${esc(textoPlan(r.plan, r.app_id))}. ${appEsProcesa(r.app_id) ? 'Al activar, se genera la clave para copiar y enviársela al usuario de PROCESA.' : `Al activar, ${appEsNayku(r.app_id) ? 'su restaurante NAYKU se crea solo' : 'su tienda NEXORA se crea sola'} y su pantalla de pago pasa a la app.`}</p>` : ''}
       ${conPlan ? radiosPlan('plan-reg', planReg, false, r.app_id) : ''}
       <fieldset>
         <legend>Duración</legend>
@@ -1600,7 +1620,7 @@ function abrirActivar(id) {
       const precio = precioEscrito($('#reg-precio').value);
       if (precio == null) throw errorLocal(ERRORES.falta_precio);
       const moneda = $('#reg-moneda').value || 'PEN';
-      const plan = conPlan ? (document.querySelector('input[name="plan-reg"]:checked')?.value || 'bodega') : null;
+      const plan = conPlan ? (document.querySelector('input[name="plan-reg"]:checked')?.value || planInicialDeApp(r.app_id)) : null;
       const clave = await activarRegistro(r, { duracion, precio, moneda, fecha, plan });
       setTimeout(() => mostrarClave(clave), 0);
     }
@@ -2350,7 +2370,7 @@ function abrirPlan(id) {
     ok: 'Guardar plan',
     cuerpo: `<p>${esc(f.cli?.nombre || '')} · ${esc(textoCuenta(f.lic))}</p>
       ${radiosPlan('plan-lic', f.lic.plan || '', true, f.v.app_id)}
-      <p class="ayuda">No cambia el vencimiento ni el precio cobrado. El cliente ve el cambio al volver a abrir ${appEsNayku(f.v.app_id) ? 'NAYKU' : 'NEXORA'}.</p>`,
+      <p class="ayuda">No cambia el vencimiento ni el precio cobrado. El cliente ve el cambio al volver a abrir ${appEsProcesa(f.v.app_id) ? 'PROCESA' : (appEsNayku(f.v.app_id) ? 'NAYKU' : 'NEXORA')}.</p>`,
     onOk: async () => {
       const plan = document.querySelector('input[name="plan-lic"]:checked')?.value || null;
       await rpc('admin_cambiar_plan_licencia', { p_licencia_id: id, p_plan: plan || null });
