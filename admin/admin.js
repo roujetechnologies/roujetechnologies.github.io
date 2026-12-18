@@ -205,8 +205,15 @@ function precioEscrito(valor) {
   if (texto === '' || !Number.isFinite(n) || n < 0) return null;
   return n;
 }
+// Correos internos de PROCESA (pruebas sin correo): se muestran limpios, nunca como correo.
+function mostrarCorreo(c) {
+  const email = String(c || '').trim();
+  if (!/@procesa\.local$/i.test(email)) return email;
+  const m = email.match(/^ruc-(\d+)@procesa\.local$/i);
+  return m ? 'RUC ' + m[1] : 'Sin correo';
+}
 function textoCuenta(lic) {
-  const email = String(lic?.cuenta_email || '').trim();
+  const email = mostrarCorreo(lic?.cuenta_email);
   return email || 'Sin cuenta aún';
 }
 function textoEstado(e) {
@@ -1541,7 +1548,7 @@ function renderRegistros() {
     return `<tr>
       <td data-label="Nombre">${esc(nombreRegistro(r))}${r.negocio ? `<br><span class="ayuda">${esc(r.negocio)}</span>` : ''}</td>
       <td data-label="Documento">${r.documento ? `${esc(r.tipo_doc)} ${esc(r.documento)}` : celdaOpcional('', 'Sin documento')}</td>
-      <td data-label="Correo">${esc(r.email)}</td>
+      <td data-label="Correo">${esc(mostrarCorreo(r.email))}</td>
       <td data-label="Celular">${celdaOpcional(r.telefono, 'Sin celular')}</td>
       <td data-label="App">${celdaOpcional(apps.get(r.app_id)?.nombre, 'Sin app')}</td>
       <td data-label="Plan">${r.plan ? `${esc(textoPlan(r.plan, r.app_id))} · ${esc(pen(planPorId(r.plan, r.app_id)?.precio))}` : celdaOpcional('', '—')}</td>
