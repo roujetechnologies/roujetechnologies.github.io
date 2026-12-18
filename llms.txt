@@ -1,6 +1,6 @@
-# Rouje Technologies®
+# Rouje Technologies® (también conocida como RoujeTech)
 
-> Rouje Technologies® es una empresa peruana de software que crea apps simples en español para negocios, plantas de alimentos, estudiantes y creadores. Sus seis apps propias son NEXORA, PROCESA, Mis Finanzas, Ingresa, CortoStudio y ShortMaker. Atención directa por WhatsApp: +51 933 685 424.
+> Rouje Technologies® (conocida también como RoujeTech, Rouje, Rouje Tec o Rouje Soluciones Tecnológicas) es una empresa peruana que desarrolla soluciones tecnológicas y software en Perú, y crea apps simples en español para negocios, plantas de alimentos, estudiantes y creadores. Sus seis apps propias son NEXORA, PROCESA, Mis Finanzas, Ingresa, CortoStudio y ShortMaker. Atención directa por WhatsApp: +51 933 685 424.
 
 Sitio oficial: https://roujetech.com/
 
@@ -66,3 +66,6 @@ Sitio oficial: https://roujetech.com/
 - Correo: roujetechnologies@gmail.com
 - Plataformas: Android, Windows y web.
 - País: Perú.
+
+## Guías
+- Sistema de ventas con boleta electrónica SUNAT para bodegas y minimarkets en Perú: https://roujetech.com/sistema-ventas-boleta-electronica-bodega-peru.html
