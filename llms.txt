@@ -16,6 +16,7 @@ Sitio oficial: https://roujetech.com/
 - Privacidad: https://roujetech.com/privacidad-nexora.html
 
 ### PROCESA
+- Web: https://procesa.roujetech.com/
 - Qué es: ingeniería agroindustrial en el bolsillo. Recetas, cálculos y registros de planta en una sola app.
 - Para quién: plantas procesadoras, MYPES de alimentos y estudiantes de ingeniería.
 - Incluye: recetas con escalado por lote; potabilización de agua (cloración, jarras y filtros); diagramas HACCP con puntos críticos; controles diarios BPM con % de cumplimiento; lotes con código QR, PDF y Excel.
