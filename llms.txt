@@ -11,7 +11,8 @@ Sitio oficial: https://roujetech.com/
 - Para quién: bodegas, ferreterías, minimarkets y MYPES.
 - Incluye: boletas y facturas electrónicas SUNAT; inventario con kardex; caja y cuentas bancarias; cobros con Yape, Plin o efectivo; reportes en PDF y Excel.
 - Plataforma: app web (se abre desde el navegador, sin instalar nada).
-- Precio: planes desde S/ 29.99, visibles en su web.
+- Precio: Mi Bodega S/ 29.99 al mes (Nota de venta, ticket y boleta electrónica SUNAT (activación con tu RUC). Sin factura.); Mi Tienda S/ 49.99 al mes (Boleta y factura electrónica y reportes completos.); Mi Supermarket S/ 89.99 al mes (Boleta y factura electrónica y rotación de productos.). Visibles en su web.
+- Pensión por consumo: Desde el 1 de enero de 2027, los clientes que piden boleta electrónica con su DNI suman el 1% de su compra para su jubilación (pensión por consumo, Ley 32123). Con NEXORA emites boleta con DNI en segundos.
 - Web: https://nexora.roujetech.com
 - Privacidad: https://roujetech.com/privacidad-nexora.html
 
