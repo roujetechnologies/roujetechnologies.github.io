@@ -2101,7 +2101,7 @@ function renderLicencias(resetShell) {
   if (resetShell || !$('#lista-licencias', sec)) {
     sec.innerHTML = `
       <h1>Licencias</h1>
-      <p class="ayuda">Busca por clave, correo, app o cliente. Desde aquí puedes recuperar la cuenta, renovar, suspender o revocar.</p>
+      <p class="ayuda">Busca por clave, correo, app o cliente. Desde aquí puedes recuperar la cuenta, renovar, suspender o revocar. Las licencias vencidas se borran solas a los 6 meses si no renuevan.</p>
       <div class="filtros">
         <input id="f-texto" type="search" placeholder="Buscar clave, correo, app o cliente" value="${esc(filtros.texto)}">
         <select id="f-estado">
@@ -2150,6 +2150,7 @@ function itemsMenuLic(f) {
   if (f.lic.estado === 'activa') items.push({ accion: 'suspender', label: 'Suspender' });
   if (f.lic.estado === 'suspendida') items.push({ accion: 'reactivar', label: 'Reactivar' });
   if (f.lic.estado !== 'revocada') items.push({ accion: 'revocar', label: 'Revocar', peligro: true });
+  items.push({ accion: 'borrar', label: 'Borrar cuenta', peligro: true });
   return items;
 }
 function ejecutarAccionLic(accion, id) {
@@ -2159,6 +2160,7 @@ function ejecutarAccionLic(accion, id) {
   else if (accion === 'suspender') cambiarEstado(id, 'suspendida');
   else if (accion === 'reactivar') cambiarEstado(id, 'activa');
   else if (accion === 'revocar') cambiarEstado(id, 'revocada');
+  else if (accion === 'borrar') abrirBorrarCuenta(id);
 }
 function abrirMenuLic(btn, f) {
   cerrarMenuLic();
@@ -2436,6 +2438,52 @@ async function cambiarEstado(id, estado) {
   volverAFicha();
 }
 
+const ERRORES_BORRAR = {
+  no_existe: 'Esa cuenta ya no existe. Actualiza la página.',
+  demasiadas: 'Borraste muchas cuentas seguidas. Espera un rato e inténtalo de nuevo.',
+  no_autorizado: 'No tienes permiso para borrar cuentas.'
+};
+function abrirBorrarCuenta(id) {
+  const f = fichas().find((x) => x.lic.id === id);
+  if (!f) return;
+  const btnOk = $('#dialogo-ok');
+  let borrada = false;
+  let ocupado = false;
+  const confirmado = () => $('#borrar-confirmar')?.value === 'BORRAR';
+  abrirDialogo({
+    titulo: 'Borrar cuenta',
+    ok: 'Borrar cuenta',
+    cancelar: 'Cancelar',
+    cuerpo: `<p>Vas a borrar la cuenta ${esc(f.lic.clave)} de ${esc(f.cli?.nombre || 'este cliente')} (${esc(f.app?.nombre || 'sin app')}). Se borra su licencia, su ingreso, sus registros y el cliente si no tiene otra licencia. No se puede deshacer.</p>
+      <label>Escribe BORRAR para confirmar <input id="borrar-confirmar" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>`,
+    onOk: async () => {
+      if (!confirmado()) { setTimeout(() => { if ($('#borrar-confirmar')) btnOk.disabled = !confirmado(); }, 0); return false; }
+      if (ocupado) return false;
+      ocupado = true;
+      try {
+        await rpc('admin_borrar_cuenta', { p_licencia_id: id });
+      } catch (err) {
+        const code = String(err?.code || '');
+        throw errorLocal(ERRORES_BORRAR[code] || 'No se pudo borrar la cuenta. Inténtalo de nuevo.');
+      } finally {
+        ocupado = false;
+        setTimeout(() => { if ($('#dialogo').open && $('#borrar-confirmar')) btnOk.disabled = !confirmado(); }, 0);
+      }
+      borrada = true;
+      await recargar();
+      toast('Cuenta borrada.');
+    },
+    onCerrar: () => {
+      btnOk.classList.remove('peligro');
+      btnOk.disabled = false;
+      if (!borrada || state.clientes.some((c) => c.id === fichaClienteId)) volverAFicha();
+    }
+  });
+  btnOk.classList.add('peligro');
+  btnOk.disabled = true;
+  $('#borrar-confirmar').addEventListener('input', () => { btnOk.disabled = ocupado || !confirmado(); });
+}
+
 function abrirDialogo({ titulo, cuerpo, ok, cancelar, ocultarOk, onOk, onCerrar, ancho }) {
   const dlg = $('#dialogo');
   dlg.classList.toggle('ancho', !!ancho);
@@ -2444,6 +2492,8 @@ function abrirDialogo({ titulo, cuerpo, ok, cancelar, ocultarOk, onOk, onCerrar,
   const btnOk = $('#dialogo-ok');
   const btnCancel = $('#dialogo-cancelar');
   btnOk.hidden = !!ocultarOk;
+  btnOk.classList.remove('peligro');
+  btnOk.disabled = false;
   btnOk.textContent = ok || 'Guardar';
   btnCancel.textContent = cancelar || 'Cancelar';
   const form = $('#form-dialogo');
